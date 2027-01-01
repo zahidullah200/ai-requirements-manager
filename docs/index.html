@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Requirements Generator</title>
+<meta name="claude:search" content="A showcase page for an open source web app, built with Django REST Framework and React, that drafts software requirements with AI and helps a team review them. Visitors try the wording check, edit a sample AI answer and see it parsed, and compare what each role may do. Navy and indigo project landing page with screenshots, a database diagram and setup steps.">
+<meta name="description" content="A Django REST Framework and React app that drafts software requirements with AI, then helps a team review, check and version them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0b0a2a);--ink:light-dark(#1b1c33,#eeeefb);--soft:light-dark(#5b5e78,#b4b6d6);
+--field:light-dark(#e6e7fc,#1a1950);--card:light-dark(#fff,#131240);--line:light-dark(#d5d7ea,#34336e);
+--brand:light-dark(#3a39a8,#aab0f5);--ok:light-dark(#1b7a4b,#7fe0ae);--no:light-dark(#b83232,#ffa0a0);--warn:light-dark(#8f5b00,#f3c878)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(44px,6vw,88px) max(5vw,16px)}
+.band>*{max-width:1180px;margin-inline:auto}
+.navy{background:#15145e;color:#fff;--soft:#c9ccf7;--brand:#aab0f5}
+.field{background:var(--field)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.06;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:clamp(27px,3.4vw,38px);line-height:1.12;letter-spacing:-.025em;max-width:24ch;text-wrap:balance}
+h3{font-size:18px;line-height:1.35;letter-spacing:-.01em}
+p{max-width:66ch}
+.lead{color:var(--soft);margin-top:14px;font-size:17px}h1+.lead{margin-top:20px}
+a{color:var(--brand)}
+code,pre,textarea.raw{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px}
+code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+pre{margin:0;background:#15145e;color:#eeeefb;border-radius:12px;padding:18px 20px;line-height:1.6}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+:focus-visible{outline:3px solid #7d84ee;outline-offset:2px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:10px 20px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid #6f70c9;color:#fff}
+.btn.go{background:#3a39a8;border-color:#3a39a8}
+.btn.main{background:#fff;color:#15145e;border-color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-bottom:clamp(32px,5vw,64px)}
+header b{display:flex;align-items:center;gap:12px;font-size:17px;margin-right:auto}
+header nav{display:flex;gap:4px 22px;flex-wrap:wrap}
+header nav a{color:#dfe1ff;text-decoration:none;padding:10px 0}header nav a:hover{text-decoration:underline}
+.top{padding-top:22px}
+.hero{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:clamp(28px,4vw,60px);align-items:center}
+.hero .row{margin-top:28px}
+.hero .stack{margin-top:28px;font-size:15px;color:#c9ccf7}
+
+.app{background:var(--card);color:var(--ink);border-radius:16px;padding:20px;--soft:light-dark(#5b5e78,#b4b6d6);--brand:light-dark(#3a39a8,#aab0f5)}
+.score{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:12px}
+.score strong{font-size:44px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.score span{color:var(--soft);font-size:14px}
+.score button{min-height:44px}
+.req{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.req>label{font-weight:600;color:var(--brand);font-size:14px;padding-top:8px;font-variant-numeric:tabular-nums}
+.req textarea{width:100%;font:16px/1.4 Inter,system-ui,sans-serif;color:inherit;background:transparent;border:1px solid transparent;border-radius:8px;padding:7px 8px;resize:none;overflow:hidden;field-sizing:content;display:block}
+.req textarea:hover{border-color:var(--line)}
+.req.rejected textarea{text-decoration:line-through;color:var(--soft)}
+.req .note{grid-column:2/-1;font-size:14px;line-height:1.45;padding-left:8px;color:var(--soft);max-width:none}
+.req .note b{display:block;font-weight:600;color:var(--warn)}
+.vote{display:flex}
+.vote button{width:44px;padding:0;display:grid;place-items:center}
+.vote button:first-child{border-radius:10px 0 0 10px}.vote button:last-child{border-radius:0 10px 10px 0;border-left:0}
+.vote svg{width:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.vote [aria-pressed=true]{background:#1b7a4b;color:#fff;border-color:#1b7a4b}.vote [aria-pressed=true]+button{border-left:0}
+.vote button:last-child[aria-pressed=true]{background:#b83232;border-color:#b83232}
+.app .tip{font-size:14px;color:var(--soft);border-top:1px solid var(--line);padding-top:12px;max-width:none}
+
+.steps{list-style:none;padding:0;margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.steps li{border-top:3px solid var(--brand);padding-top:14px}
+.steps p,.qa p{color:var(--soft);margin-top:6px}
+
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 28px;margin-top:36px}
+figure{margin:0}figure.big{grid-column:1/-1}
+figure img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+figcaption{margin-top:12px;color:var(--soft);max-width:70ch}figcaption b{color:var(--ink)}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:32px}
+.two>*{display:flex;flex-direction:column}
+.cap{font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:44px}
+textarea.raw{flex:1;width:100%;min-height:330px;white-space:pre;overflow:auto;font-size:16px;line-height:1.6;background:#15145e;color:#eeeefb;border:0;border-radius:12px;padding:16px 18px;resize:vertical}
+#parsed{list-style:none;margin:0;padding:4px 18px;background:var(--card);border-radius:12px;flex:1}
+#parsed li{padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}#parsed li:last-child{border:0}
+#parsed b{color:var(--brand)}#parsed small{display:block;font-size:14px;color:var(--soft)}
+#parsed .skip{color:var(--soft)}#parsed .skip b{color:var(--no)}
+.after{margin-top:24px}
+
+.pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 20px;align-items:center;margin-top:28px}
+.pick .row button[aria-pressed=true]{background:#3a39a8;color:#fff;border-color:#3a39a8}
+.path{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.path li{background:var(--card);border-radius:12px;padding:16px}
+.path li.off{background:none;outline:1px dashed var(--brand);outline-offset:-1px;color:var(--soft)}
+.path p{font-size:15px;margin-top:4px;color:var(--soft)}
+.path .stop{background:#b83232;color:#fff}.path .stop p,.path .done p{color:#fff}.path .done{background:#1b7a4b;color:#fff}
+.path .stop code,.path .done code{color:#fff}
+
+svg.db{display:block;min-width:640px;width:100%;margin-top:28px}
+.db rect{fill:var(--card);stroke:var(--brand);stroke-width:1.5}.db text{fill:var(--ink);font:600 15px Inter,system-ui,sans-serif;text-anchor:middle}
+.db .s{font-weight:400;font-size:13px;fill:var(--soft)}.db path{fill:none;stroke:var(--brand);stroke-width:1.8}
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 44px;margin-top:36px}
+.qa p code{color:var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:36px 0}
+.nums strong{display:block;font-size:clamp(34px,5vw,52px);line-height:1.1;letter-spacing:-.03em}
+.nums span{color:var(--soft)}
+dl{margin:0;display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px 20px}dt{font-weight:600}dd{margin:0;color:var(--soft)}
+ul.plain{padding-left:20px;margin:14px 0 0;color:var(--soft)}ul.plain li{margin-bottom:8px}
+.setup{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,4vw,56px);margin-top:32px}
+.setup .cap{min-height:44px}.setup pre+.cap{margin-top:20px}
+.setup h3:not(:first-child){margin-top:28px}.setup p{color:var(--soft);margin-top:6px}
+footer{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
+footer a{color:#fff}
+@media(max-width:900px){.hero,.setup{grid-template-columns:minmax(0,1fr)}.steps,.path{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.two,.qa,.shots,.steps,.path,.nums{grid-template-columns:minmax(0,1fr)}.nums{gap:18px}.path{gap:10px}
+.pick{grid-template-columns:minmax(0,1fr);gap:6px}.app{padding:16px 14px}.req{grid-template-columns:minmax(0,1fr) auto}.req textarea,.req .note{grid-column:1/-1;padding-left:0}.req>label{padding-top:10px}.req .vote{grid-row:1;grid-column:2}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:10px}header b{flex-basis:100%}}
+</style>
+</head>
+<body>
+
+<div class="band navy top">
+  <header>
+    <b><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect x=".5" y=".5" width="31" height="31" rx="8" fill="#15145e" stroke="#6f70c9"/><path d="M8 10h9M8 16h6M8 22h5" stroke="#aab0f5" stroke-width="2.6" stroke-linecap="round"/><path d="m16.5 19.5 3.2 3.2L25.5 15" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>AI Requirements Generator</b>
+    <nav aria-label="Sections"><a href="#screens">Screens</a><a href="#how">How it works</a><a href="#design">Design</a><a href="#run">Run it</a><a href="#feedback">Feedback</a></nav>
+  </header>
+  <div class="hero">
+    <div>
+      <h1>From an idea to reviewed requirements</h1>
+      <p class="lead">Describe the software you want to build. A language model drafts the requirements, and your team checks, discusses and approves them in one place.</p>
+      <div class="row">
+        <a class="btn main" href="https://github.com/zahidullah200/ai-requirements-manager">View the code</a>
+        <a class="btn" href="#run">Run it yourself</a>
+      </div>
+      <p class="stack">Built with Django REST Framework and React.</p>
+    </div>
+    <section class="app" aria-label="Try the quality check">
+      <div class="score"><div><strong id="score"></strong><br><span id="count" role="status"></span></div><button id="reset" type="button">Reset</button></div>
+      <div id="reqs"></div>
+      <p class="tip">Try it: reject FR-12, or rewrite FR-13 as “The search page shows results within 2 seconds.” This sample uses the same wording and dependency rules as the app.</p>
+    </section>
+  </div>
+</div>
+
+<section class="band">
+  <h2>Unclear requirements are expensive to fix later</h2>
+  <p class="lead">“The page must be fast” means something different to everyone who reads it. This app gives a team a first draft to react to, then helps them turn it into statements that a developer can build and a tester can check.</p>
+  <ol class="steps">
+    <li><h3>Describe</h3><p>Write a few sentences about the system and the people who use it.</p></li>
+    <li><h3>Draft</h3><p>The AI writes an introduction, an overview, and functional and non-functional requirements, in a layout based on IEEE 830.</p></li>
+    <li><h3>Review</h3><p>The team comments, edits, and accepts or rejects. Fixed rules point out weak wording.</p></li>
+    <li><h3>Keep</h3><p>Save a version at each milestone, see what changed since, and export a PDF or CSV file.</p></li>
+  </ol>
+</section>
+
+<section class="band field" id="screens">
+  <h2>What it looks like in use</h2>
+  <div class="shots">
+    <figure class="big"><img src="project.webp" width="1400" height="875" alt="A project page with review progress, an introduction, and a list of requirements with accept and reject buttons"><figcaption><b>One page for each document.</b> Progress, text, requirements, quality, versions, history and team. The sample content is labelled, so nobody mistakes it for an AI answer.</figcaption></figure>
+    <figure><img src="comments.webp" width="1400" height="875" loading="lazy" alt="A comments panel where a reviewer asks for a number in place of the word fast"><figcaption><b>Discussion stays with the requirement.</b> Warnings appear under the text they are about.</figcaption></figure>
+    <figure><img src="versions.webp" width="1400" height="875" loading="lazy" alt="Two saved versions, with a list of every change since the first one"><figcaption><b>Versions show every difference.</b> Requirements are matched by their id, so a renamed code still counts as the same one.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="how">
+  <h2>An AI answer is text, so the server reads it with care</h2>
+  <p class="lead">The prompt asks for one requirement per line. Models do not always follow instructions, so a parser keeps the lines that are complete and skips the rest. Edit the answer to see what survives.</p>
+  <div class="two">
+    <div><label class="cap" for="raw">Answer from the model (example)</label><textarea class="raw" id="raw" spellcheck="false"></textarea></div>
+    <div><div class="cap">What the app saves</div><ul id="parsed" aria-live="polite"></ul></div>
+  </div>
+  <p class="after">If either list of requirements is missing, the user gets an error and nothing is saved. The API key stays on the server and is never sent to the browser.</p>
+</section>
+
+<section class="band field" id="access">
+  <h2>Every request passes the same checks</h2>
+  <p class="lead">The browser only shows buttons. The backend decides what each person may do. Choose a person and an action to see how the API answers.</p>
+  <div class="pick">
+    <b id="l1">Person</b><div class="row" id="roles" role="group" aria-labelledby="l1"></div>
+    <b id="l2">Action</b><div class="row" id="acts" role="group" aria-labelledby="l2"></div>
+  </div>
+  <ol class="path" id="path" aria-live="polite"></ol>
+  <p class="after">A stranger gets 404 and not 403, because 403 would confirm that the project exists.</p>
+</section>
+
+<section class="band" id="design">
+  <h2>The database keeps the history honest</h2>
+  <p class="lead">A requirement links to the ones it depends on through a real relationship, not text. Saved versions and history lines are separate copies, so later edits do not change them.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Database diagram">
+  <svg class="db" viewBox="0 0 920 330" role="img" aria-label="A user owns many projects. A project has many members, versions, activities and requirements. A requirement has many comments and can depend on other requirements.">
+    <defs><marker id="m" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M12 0 2 6l10 6"/></marker></defs>
+    <path marker-end="url(#m)" d="M150 120H270"/><path marker-end="url(#m)" d="M430 120H540"/><path marker-end="url(#m)" d="M700 120H780"/>
+    <path marker-end="url(#m)" d="M80 150V240"/><path marker-end="url(#m)" d="M310 150V195H150V240"/><path marker-end="url(#m)" d="M350 150V240"/><path marker-end="url(#m)" d="M390 150V195H560V240"/>
+    <path marker-end="url(#m)" d="M580 90V45H660V90"/>
+    <text class="s" x="620" y="35">depends_on</text><text class="s" x="210" y="110">owns</text>
+    <g><rect x="10" y="90" width="140" height="60" rx="10"/><text x="80" y="125">User</text></g>
+    <g><rect x="270" y="90" width="160" height="60" rx="10"/><text x="350" y="116">Project</text><text class="s" x="350" y="136">one document</text></g>
+    <g><rect x="540" y="90" width="160" height="60" rx="10"/><text x="620" y="116">Requirement</text><text class="s" x="620" y="136">FR-01, NFR-01</text></g>
+    <g><rect x="780" y="90" width="130" height="60" rx="10"/><text x="845" y="125">Comment</text></g>
+    <g><rect x="10" y="240" width="190" height="64" rx="10"/><text x="105" y="267">ProjectMember</text><text class="s" x="105" y="288">editor or viewer</text></g>
+    <g><rect x="255" y="240" width="190" height="64" rx="10"/><text x="350" y="267">ProjectVersion</text><text class="s" x="350" y="288">a full copy, as JSON</text></g>
+    <g><rect x="500" y="240" width="190" height="64" rx="10"/><text x="595" y="267">Activity</text><text class="s" x="595" y="288">old and new values</text></g>
+  </svg></div>
+  <div class="qa">
+    <div><h3>Why one table for both kinds of requirement?</h3><p>They have the same fields. With one table and a <code>kind</code> field, filters, comments and history work for both without writing them twice.</p></div>
+    <div><h3>How are dependency loops found?</h3><p>Requirements form a graph. <code>reaches()</code> follows the links from one requirement, and if it returns to the start there is a loop. The API refuses a new link that would create one.</p></div>
+    <div><h3>Why not use AI for the quality check?</h3><p>Fixed rules give the same answer for the same text, and every finding can be explained. They catch common problems, not every problem.</p></div>
+    <div><h3>What if something fails halfway?</h3><p>A change and its line of history are saved in one transaction. Either both are stored or neither is.</p></div>
+    <div><h3>How are old projects kept when tables change?</h3><p>Data migrations move the existing rows. The tests run the two that matter most with rows already in the tables, and check that nothing is lost.</p></div>
+    <div><h3>How does a big project stay quick to load?</h3><p><code>prefetch_related</code> loads all the links together, and <code>annotate</code> counts reviews in the database, so the number of queries does not grow with each requirement.</p></div>
+  </div>
+</section>
+
+<section class="band navy">
+  <h2>Tested on two databases</h2>
+  <div class="nums">
+    <div><strong>64</strong><span>backend tests for roles, parsing, quality rules, versions and migrations</span></div>
+    <div><strong>13</strong><span>frontend tests for filters, error messages and the PDF export</span></div>
+    <div><strong>2</strong><span>databases in the automated checks, SQLite and PostgreSQL</span></div>
+  </div>
+  <dl>
+    <dt>Backend</dt><dd>Python, Django 5.2, Django REST Framework, token authentication, django-filter</dd>
+    <dt>Frontend</dt><dd>React 19, Vite, Material UI, React Router, Formik and Yup, Axios, jsPDF</dd>
+    <dt>AI</dt><dd>Together AI chat completions, with a configurable model</dd>
+    <dt>Quality</dt><dd>Ruff, ESLint, Vitest, GitHub Actions, OpenAPI documentation</dd>
+  </dl>
+</section>
+
+<section class="band" id="run">
+  <h2>Run it on your computer</h2>
+  <p class="lead">You need Git, Python 3.11 or newer, and Node.js 20.19 or newer. Demo mode is on at first, so you can try everything without an API key.</p>
+  <div class="setup">
+    <div>
+      <div class="cap">Windows<button type="button" data-copy="win">Copy</button></div>
+      <pre id="win">git clone https://github.com/zahidullah200/ai-requirements-manager.git
+cd ai-requirements-manager
+.\start.bat</pre>
+      <div class="cap">macOS or Linux, backend<button type="button" data-copy="nix">Copy</button></div>
+      <pre id="nix">git clone https://github.com/zahidullah200/ai-requirements-manager.git
+cd ai-requirements-manager/backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python create_env.py
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver</pre>
+      <div class="cap">Then the frontend, in a second terminal<button type="button" data-copy="web">Copy</button></div>
+      <pre id="web">cd ai-requirements-manager/frontend
+npm install
+npm run dev</pre>
+    </div>
+    <div>
+      <h3>Sign in</h3>
+      <p>Open <code>http://localhost:5173</code> and create an account. <code>seed_demo</code> also adds two demo users who share a project, and prints how to sign in as them.</p>
+      <h3>Use the real AI</h3>
+      <p>Create a key at Together AI. In <code>backend/.env</code>, add it as <code>TOGETHER_API_KEY</code>, set <code>AI_DEMO_MODE=false</code>, and restart the backend.</p>
+      <h3>Learn from the code</h3>
+      <p>The <a href="https://github.com/zahidullah200/ai-requirements-manager/blob/HEAD/docs/GUIDE.md">guide</a> follows one request from the button to the database and explains the main decisions.</p>
+      <h3>Known limits</h3>
+      <ul class="plain">
+        <li>Generation has been tested with simulated answers, not yet with the live AI service.</li>
+        <li>It runs inside the web request. A busy site should move it to a background worker.</li>
+        <li>There is no password reset by email yet.</li>
+        <li>The AI writes a draft. A person still has to decide what is right.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band field" id="feedback">
+  <h2>Tell me what you think</h2>
+  <p class="lead">Did something break, or do you have an idea? Open an issue on GitHub. You need a free GitHub account. The code has an MIT license, so you can use and change it if you keep the copyright notice.</p>
+  <p style="margin-top:24px"><a class="btn go" href="https://github.com/zahidullah200/ai-requirements-manager/issues/new">Give feedback</a></p>
+</section>
+
+<div class="band navy" style="padding-block:32px"><footer><span>Made by Zahidullah Sherzad</span><a href="https://github.com/zahidullah200/ai-requirements-manager">Source code on GitHub</a></footer></div>
+
+<script>
+{
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+
+/* Quality rules, ported from backend/api/services/quality.py */
+const WORDS=["adequate","appropriate","easily","easy to use","efficient","efficiently","etc","fast","flexible","if possible","intuitive","modern","quick","quickly","reasonable","robust","seamless","seamlessly","simple to use","sufficient","user friendly","user-friendly"];
+const VAGUE=new RegExp(`\\b(${WORDS.join('|')})\\b`,'gi');
+const NEEDS=/\b(available|availability|uptime|concurrent|latency|load(?:s|ing)? (?:time|within)|respond|response time|performance)\b/i;
+function check(r,all){
+  const out=[],v=[...new Set((r.title.match(VAGUE)||[]).map(w=>w.toLowerCase()))].sort();
+  if(v.length)out.push(`Replace ${v.map(w=>`“${w}”`).join(', ')} with something that can be tested.`);
+  if(r.code.startsWith('NFR')&&NEEDS.test(r.title)&&!/\d/.test(r.title))out.push('Add a number, such as a time, a percentage or a user count.');
+  if(/[.!?;]\s+\S/.test(r.title))out.push('Split this into one requirement per sentence.');
+  if(r.title.split(/\s+/).filter(Boolean).length<4)out.push('Say who does what, or what the system must do.');
+  for(const d of r.dep)if(all.find(x=>x.code===d)?.status==='rejected')out.push(`Depends on ${d}, which was rejected.`);
+  return out;
+}
+const START=[
+  {code:'FR-05',title:'Users can search records by name, date and status.',dep:[],status:'accepted'},
+  {code:'FR-12',title:'Users can choose the language of the interface.',dep:[],status:'pending'},
+  {code:'FR-13',title:'The search page is fast and user-friendly.',dep:['FR-05'],status:'pending'},
+  {code:'FR-14',title:'Members can read book descriptions in their own language.',dep:['FR-12'],status:'pending'},
+  {code:'NFR-04',title:'The service is available during opening hours.',dep:[],status:'pending'}];
+const copy=()=>START.map(r=>({...r}));
+let reqs=copy();
+function judge(){
+  const active=reqs.filter(r=>r.status!=='rejected');let bad=0;
+  reqs.forEach((r,i)=>{
+    const f=r.status==='rejected'?[]:check(r,reqs);if(f.length)bad++;
+    $('n'+i).innerHTML=f.map(t=>`<b>${esc(t)}</b>`).join('')+(r.dep.length?`Depends on ${r.dep.join(', ')}`:'');
+    $('r'+i).className='req '+r.status;
+    $('a'+i).setAttribute('aria-pressed',r.status==='accepted');$('x'+i).setAttribute('aria-pressed',r.status==='rejected');
+  });
+  $('score').textContent=active.length?Math.round(100*(1-bad/active.length))+'%':'None';
+  $('count').textContent=active.length?`quality, ${bad} of ${active.length} need work`:'every requirement is rejected';
+}
+function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
+function list(){
+  $('reqs').innerHTML=reqs.map((r,i)=>`<div class="req" id="r${i}"><label for="t${i}">${r.code}</label><textarea id="t${i}" rows="1">${esc(r.title)}</textarea><div class="vote"><button type="button" id="a${i}" aria-label="Accept ${r.code}"><svg viewBox="0 0 24 24"><path d="m5 13 4.5 4.5L19 7"/></svg></button><button type="button" id="x${i}" aria-label="Reject ${r.code}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><p class="note" id="n${i}"></p></div>`).join('');
+  reqs.forEach((r,i)=>{
+    $('t'+i).addEventListener('input',e=>{r.title=e.target.value;fit(e.target);judge()});
+    for(const [k,s] of [['a','accepted'],['x','rejected']])$(k+i).addEventListener('click',()=>{r.status=r.status===s?'pending':s;judge()});
+    fit($('t'+i));
+  });
+  judge();
+}
+$('reset').addEventListener('click',()=>{reqs=copy();list()});
+const refit=new ResizeObserver(()=>document.querySelectorAll('.req textarea').forEach(fit));refit.observe($('reqs'));
+document.fonts?.ready.then(()=>document.querySelectorAll('.req textarea').forEach(fit));
+
+/* Parser, ported from backend/api/services/srs_generator.py */
+const ANSWER=`## 3. Functional Requirements
+| Code | Requirement | Priority | Depends on |
+FR-01 | Members can search books by title. | High | -
+**FR-02** | Members can reserve a book. | Medium | FR-01
+FR-02 | Members can renew a loan. | Medium | FR-01
+FR-03 | Librarians can record a return. | High | FR-99
+FR-04 | Members receive an email when
+
+## 4. Non-Functional Requirements
+NFR-01 | 95% of searches finish in 2 seconds. | High`;
+const PRI={high:'High',medium:'Medium',low:'Low'};
+function parse(text){
+  const rows=[],seen=new Set();let sec=null;
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.replaceAll('**','').trim().replace(/^#+/,'').trim();
+    if(/^1\.?\s+introduction\b/i.test(line)||/^2\.?\s+overall description\b/i.test(line)){sec='text';continue}
+    if(/^3\.?\s+functional requirements\b/i.test(line)){sec='fr';continue}
+    if(/^4\.?\s+non-?\s?functional requirements\b/i.test(line)){sec='nfr';continue}
+    if(!line||!sec||sec==='text')continue;
+    const c=line.replace(/^\|+|\|+$/g,'').split('|').map(s=>s.trim()),skip=why=>rows.push({line,why});
+    if(!/^(FR|NFR)-\d+$/i.test(c[0])){skip('No requirement code');continue}
+    if(c.length<(sec==='fr'?4:3)){skip('The line is incomplete');continue}
+    const pri=PRI[c[2].toLowerCase()],code=c[0].toUpperCase();
+    if(!c[1]||!pri){skip('No text or no valid priority');continue}
+    if(seen.has(code)){skip('This code was already used');continue}
+    seen.add(code);
+    rows.push({code,title:c[1],pri,dep:sec==='fr'?[...new Set((c[3].match(/\b(?:FR|NFR)-\d+\b/gi)||[]).map(s=>s.toUpperCase()))].sort():[]});
+  }
+  return rows;
+}
+function show(){
+  const rows=parse($('raw').value),codes=new Set(rows.filter(r=>r.code).map(r=>r.code));
+  $('parsed').innerHTML=rows.map(r=>{
+    if(r.why)return `<li class="skip"><b>Skipped.</b> ${esc(r.why)}.<small>${esc(r.line)}</small></li>`;
+    const ok=r.dep.filter(d=>codes.has(d)&&d!==r.code),lost=r.dep.filter(d=>!ok.includes(d));
+    return `<li><b>${esc(r.code)}</b> ${esc(r.title)}<small>${r.pri} priority${ok.length?`, depends on ${ok.join(', ')}`:''}${lost.length?`. Link to ${lost.join(', ')} left out`:''}</small></li>`;
+  }).join('')||'<li class="skip">No requirements found. Keep the numbered headings so the parser knows where each list starts.</li>';
+}
+$('raw').value=ANSWER;$('raw').addEventListener('input',show);
+
+/* Access rules, from visible_to(), ProjectRolePermission and CommentViewSet */
+const ROLES=['Stranger','Viewer','Editor','Owner'];
+const ACTS=[
+  {n:'Read the project',q:'GET /api/projects/7/',min:1,ok:'200',did:'The document and its requirements are returned.'},
+  {n:'Comment',q:'POST /api/requirements/12/comments/',min:1,ok:'201',did:'The comment and a line of history are saved.'},
+  {n:'Accept a requirement',q:'PATCH /api/requirements/12/',min:2,ok:'200',did:'The new status and a line of history are saved.'},
+  {n:'Delete the project',q:'DELETE /api/projects/7/',min:3,ok:'204',did:'The project and everything in it is removed.'}];
+let role=1,act=2;
+function access(){
+  for(const [id,names,now] of [['roles',ROLES,role],['acts',ACTS.map(a=>a.n),act]])
+    [...$(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',i===now));
+  const a=ACTS[act],seen=role>0,may=role>=a.min,who=ROLES[role].toLowerCase();
+  const need=['','anyone on the team','an editor or the owner','the owner'][a.min];
+  $('path').innerHTML=[
+    ['','Signed in',`<code>${a.q}</code> arrives with a valid token.`],
+    seen?['','Can see it','The project is in the list this person may see.']:['stop','404 Not found','The query looks only in projects this person belongs to.'],
+    !seen?['off','Role','Not reached.']:may?['','Role allows it',`This needs ${need}.`]:['stop','403 Forbidden',`This needs ${need}, and this person is ${/^[aeiou]/.test(who)?'an':'a'} ${who}.`],
+    seen&&may?['done',`${a.ok} ${{200:'OK',201:'Created',204:'No content'}[a.ok]}`,a.did]:['off','Result','Nothing is changed.']
+  ].map(([c,h,p])=>`<li class="${c}"><h3>${h}</h3><p>${p}</p></li>`).join('');
+}
+$('roles').innerHTML=ROLES.map(r=>`<button type="button">${r}</button>`).join('');
+$('acts').innerHTML=ACTS.map(a=>`<button type="button">${a.n}</button>`).join('');
+[...$('roles').children].forEach((b,i)=>b.addEventListener('click',()=>{role=i;access()}));
+[...$('acts').children].forEach((b,i)=>b.addEventListener('click',()=>{act=i;access()}));
+
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($(b.dataset.copy).textContent);b.textContent='Copied'}
+  catch{getSelection().selectAllChildren($(b.dataset.copy));b.textContent='Selected'}
+  setTimeout(()=>b.textContent='Copy',1600);
+}));
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({reqs,raw:$('raw').value,role,act}));
+function start(d){if(d?.reqs)({reqs,role,act}=d),$('raw').value=d.raw;list();show();access()}
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

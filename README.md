@@ -6,6 +6,9 @@ exports it as a PDF or CSV file.
 
 Built with **Django REST Framework** and **React**.
 
+**[See the project page](https://zahidullah200.github.io/ai-requirements-manager/)** to try the quality check and see how
+the app works.
+
 ![A project with its requirements under review](docs/project.png)
 
 ## Features
@@ -164,3 +167,7 @@ frontend/src/
 - Generation runs inside the web request. A busy deployment should move it to a background worker.
 - There is no password reset by email yet.
 - The AI writes a draft. A person still has to check that the requirements are right.
+
+## License
+
+[MIT](LICENSE)
