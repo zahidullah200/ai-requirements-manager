@@ -1,13 +1,13 @@
 import { Box, Typography } from "@mui/material";
 
-export default function Logo({ light = false, compact = false }) {
+export default function Logo({ compact = false }) {
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
       <Box
         component="img"
-        src="/favicon.svg"
+        src="/requirements-logo.svg"
         alt=""
-        sx={{ width: 32, height: 32, borderRadius: "8px", outline: light ? "1px solid #ffffff40" : 0 }}
+        sx={{ width: 32, height: 32 }}
       />
       <Typography
         component="span"

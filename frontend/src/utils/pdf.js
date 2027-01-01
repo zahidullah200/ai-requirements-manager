@@ -9,6 +9,21 @@ const INK = [21, 20, 94];
 const BODY = [45, 47, 70];
 const MUTED = [110, 113, 135];
 
+/** Draw public/requirements-logo.svg, whose sides are 32 units long, as sharp PDF shapes. */
+function drawLogo(pdf, left, top, size) {
+  const unit = size / 32;
+  const dot = (x, y, r) => pdf.circle(left + x * unit, top + y * unit, r * unit, "F");
+  pdf.setFillColor(74, 72, 196).roundedRect(left, top, size, size, 8 * unit, 8 * unit, "F");
+  pdf.setDrawColor(255).setLineWidth(3 * unit);
+  pdf.line(left + 7.5 * unit, top + 16.5 * unit, left + 13.5 * unit, top + 23 * unit);
+  pdf.line(left + 13.5 * unit, top + 23 * unit, left + 24 * unit, top + 10 * unit);
+  pdf.setFillColor(255);
+  dot(7.5, 16.5, 3);
+  dot(13.5, 23, 3);
+  pdf.setFillColor(255, 196, 92);
+  dot(24, 10, 4.5);
+}
+
 /** Build an A4 document with selectable text and tables that continue across pages. */
 export function buildProjectPdf(
   project,
@@ -79,6 +94,8 @@ export function buildProjectPdf(
     );
   };
 
+  drawLogo(pdf, MARGIN, MARGIN, 13);
+  y += 20;
   const scope = acceptedOnly ? "Accepted requirements" : "All requirements";
   write("Software Requirements Specification", { size: 11, color: MUTED, gap: 3 });
   write(project.name, { size: 22, color: INK, bold: true, gap: 1 });

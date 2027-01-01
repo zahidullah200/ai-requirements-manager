@@ -49,7 +49,7 @@ export default function AuthPage({ mode }) {
           gap: 5,
         }}
       >
-        <Logo light />
+        <Logo />
         <Box sx={{ my: { md: "auto" }, maxWidth: 520 }}>
           <Typography variant="h1" sx={{ fontSize: { xs: "1.75rem", md: "2.75rem" } }}>
             From an idea to reviewed requirements

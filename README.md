@@ -1,3 +1,5 @@
+<img src="frontend/public/requirements-logo.svg" alt="" width="72">
+
 # AI Requirements Generator
 
 A web application that turns a short description of a software system into a first draft of its
