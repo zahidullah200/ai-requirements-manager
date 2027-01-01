@@ -6,6 +6,7 @@
 <title>AI Requirements Generator</title>
 <meta name="claude:search" content="A showcase page for an open source web app, built with Django REST Framework and React, that drafts software requirements with AI, helps a team review them, and turns them into a system design with diagrams and database tables. Visitors try the wording check, edit a sample AI answer and see it parsed, and compare what each role may do. Navy and indigo project landing page with screenshots, a database diagram and setup steps.">
 <meta name="description" content="A Django REST Framework and React app that drafts software requirements with AI, helps a team review them, and turns them into diagrams and database tables.">
+<link rel="icon" type="image/svg+xml" href="requirements-logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <style>
@@ -122,7 +123,7 @@ footer a{color:#fff}
 
 <div class="band navy top">
   <header>
-    <b><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect x=".5" y=".5" width="31" height="31" rx="8" fill="#15145e" stroke="#6f70c9"/><path d="M8 10h9M8 16h6M8 22h5" stroke="#aab0f5" stroke-width="2.6" stroke-linecap="round"/><path d="m16.5 19.5 3.2 3.2L25.5 15" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>AI Requirements Generator</b>
+    <b><img src="requirements-logo.svg" width="36" height="36" alt="">AI Requirements Generator</b>
     <nav aria-label="Sections"><a href="#screens">Screens</a><a href="#system">System design</a><a href="#how">How it works</a><a href="#run">Run it</a><a href="#feedback">Feedback</a></nav>
   </header>
   <div class="hero">
@@ -157,7 +158,7 @@ footer a{color:#fff}
 <section class="band field" id="screens">
   <h2>What it looks like in use</h2>
   <div class="shots">
-    <figure class="big"><img src="project.webp" width="1400" height="875" alt="A project page with review progress, an introduction, and a list of requirements with accept and reject buttons"><figcaption><b>One page for each document.</b> Progress, text, requirements, quality, versions, history and team. The sample content is labelled, so nobody mistakes it for an AI answer.</figcaption></figure>
+    <figure class="big"><img src="project.webp" width="1400" height="875" alt="A project page with review progress, an introduction, and a list of requirements with accept and reject buttons"><figcaption><b>One page for each document.</b> Progress, text, requirements, quality, design, versions, history and team. The sample content is labelled, so nobody mistakes it for an AI answer.</figcaption></figure>
     <figure><img src="comments.webp" width="1400" height="875" loading="lazy" alt="A comments panel where a reviewer asks for a number in place of the word fast"><figcaption><b>Discussion stays with the requirement.</b> Warnings appear under the text they are about.</figcaption></figure>
     <figure><img src="versions.webp" width="1400" height="875" loading="lazy" alt="Two saved versions, with a list of every change since the first one"><figcaption><b>Versions show every difference.</b> Requirements are matched by their id, so a renamed code still counts as the same one.</figcaption></figure>
   </div>
