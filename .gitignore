@@ -1,0 +1,27 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+api keys.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+devenv/
+.ruff_cache/
+
+# Local databases
+*.sqlite3
+*.sqlite3-journal
+
+# Node
+node_modules/
+dist/
+
+# Personal notes and editor files
+/notes
+.vscode/
+.idea/
+.DS_Store

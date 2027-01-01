@@ -1,0 +1,166 @@
+# AI Requirements Generator
+
+A web application that turns a short description of a software system into a first draft of its
+requirements. A team then reviews, discusses and improves the draft, saves versions of it, and
+exports it as a PDF or CSV file.
+
+Built with **Django REST Framework** and **React**.
+
+![A project with its requirements under review](docs/project.png)
+
+## Features
+
+- **Draft with AI.** Describe a system and its users, and a language model writes an introduction, an
+  overview, and functional and non-functional requirements. The layout is based on IEEE 830.
+- **Review together.** Invite people as viewers or editors, comment on a requirement, and accept or
+  reject one or many at a time.
+- **Quality check.** Fixed rules point out vague words, missing numbers, combined sentences, and
+  dependencies that were rejected or go in a circle.
+- **Linked requirements.** A requirement links to the ones it depends on. Links follow a renamed code,
+  and the API refuses a link that would create a loop.
+- **Versions.** Save the whole document at a milestone, see what changed since then, and download that
+  version as a PDF.
+- **History.** Every change is recorded with who made it, when, and the old and new values.
+- **Demo mode.** Try everything without an API key, using clearly labelled sample content.
+
+| Comments | Versions |
+| --- | --- |
+| ![Comments on a requirement](docs/comments.png) | ![Saved versions](docs/versions.png) |
+
+For a tour of the code and the reasons behind it, read the [guide](docs/GUIDE.md).
+
+## Technology
+
+| Part | Tools |
+| --- | --- |
+| Backend | Python, Django 5.2, Django REST Framework, token authentication, django-filter |
+| Database | SQLite for local use, PostgreSQL through `DATABASE_URL` |
+| AI | Together AI chat completions API, with a configurable model |
+| Frontend | React 19, Vite, Material UI, React Router, Formik and Yup, Axios, jsPDF |
+| Quality | Django test suite, Vitest, Ruff, ESLint, GitHub Actions, OpenAPI documentation |
+
+## Run it locally
+
+You need Python 3.11 or newer and Node.js 20.19 or newer.
+
+### On Windows
+
+Double-click `start.bat`. The first start installs everything, which takes a few minutes. After that
+it starts both servers and opens the app.
+
+### By hand
+
+#### 1. Backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # macOS or Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+python create_env.py            # writes .env with a new secret key
+```
+
+Then create the database and start the server:
+
+```bash
+python manage.py migrate
+python manage.py seed_demo      # optional: two demo accounts that share a project
+python manage.py runserver
+```
+
+#### 2. Frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173> and create an account.
+
+### Use the real AI
+
+Demo mode is on at first. To generate real requirements, create a key at
+[Together AI](https://api.together.ai), then change `backend/.env` and restart the backend:
+
+```ini
+AI_DEMO_MODE=false
+TOGETHER_API_KEY=your-key
+```
+
+The key stays on the server. The browser never receives it, and Git ignores `.env`.
+
+## How generation works
+
+1. The API checks the name and description, and builds a prompt that asks for a fixed layout.
+2. The model answers with one requirement per line, such as
+   `FR-02 | Parents can view attendance. | High | FR-01`.
+3. A parser reads the sections and skips headers, malformed rows and lines that were cut off.
+4. The project and its requirements are saved in one database transaction, so a failure never leaves
+   half a document behind.
+
+This lives in [`srs_generator.py`](backend/api/services/srs_generator.py), separate from the views
+and the database, so it can be tested without calling the AI.
+
+## API
+
+Interactive documentation is at <http://127.0.0.1:8000/api/docs/> while the backend runs.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/auth/register/`, `/login/`, `/logout/` | Manage the session |
+| GET | `/api/auth/me/` | The signed-in user |
+| GET, POST | `/api/projects/` | List projects or create an empty one |
+| POST | `/api/projects/generate/` | Create a project with AI |
+| GET, PUT, PATCH, DELETE | `/api/projects/{id}/` | One project with its requirements |
+| POST | `/api/projects/{id}/bulk-status/` | Accept or reject several requirements |
+| GET | `/api/projects/{id}/quality/` | Quality score and findings |
+| GET | `/api/projects/{id}/activity/` | History, 20 entries per page |
+| GET | `/api/projects/{id}/export/` | CSV file |
+| GET, POST | `/api/projects/{id}/versions/` | Saved versions, with `/{version}/compare/` |
+| GET, POST, PATCH, DELETE | `/api/projects/{id}/members/` | The team |
+| GET, POST, PUT, PATCH, DELETE | `/api/requirements/` | Filter by `project`, `kind`, `status`, `priority` or `search` |
+| GET, POST, DELETE | `/api/requirements/{id}/comments/` | Comments |
+
+Send the token as `Authorization: Token <token>`.
+
+## Tests
+
+```bash
+cd backend
+python manage.py test
+ruff check .
+
+cd ../frontend
+npm test
+npm run lint
+npm run build
+```
+
+The backend tests cover access for every role, generation failures, parsing of AI answers, the quality
+rules, dependency loops, versions, and the migrations that move existing data.
+
+## Project structure
+
+```text
+backend/
+  ai_rec/            Settings and root URLs
+  api/               Models, serializers, permissions and migrations
+    views/           One module for each group of endpoints
+    services/        AI request and parser, quality rules, versions, history, CSV
+    tests/           API, service and migration tests
+frontend/src/
+  api/               Requests to the backend
+  auth/              Session state
+  components/        Shared interface parts
+  pages/             One file per screen
+  utils/             PDF export and formatting
+```
+
+## Known limits
+
+- Generation runs inside the web request. A busy deployment should move it to a background worker.
+- There is no password reset by email yet.
+- The AI writes a draft. A person still has to check that the requirements are right.

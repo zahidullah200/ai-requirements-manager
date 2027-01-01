@@ -1,0 +1,11 @@
+Django>=5.2,<5.3
+dj-database-url>=3.1,<4
+django-cors-headers>=4.9,<5
+django-filter>=26.2,<27
+djangorestframework>=3.18,<4
+drf-spectacular>=0.30,<1
+gunicorn>=23; sys_platform != "win32"
+psycopg[binary]>=3.2,<4
+python-dotenv>=1.2,<2
+requests>=2.34,<3
+whitenoise>=6.12,<7
