@@ -1,6 +1,6 @@
 """Ask the AI for a requirements document and turn its answer into data.
 
-The flow is: build_prompt -> request_completion -> parse_document.
+The flow is: build_prompt -> request_completion (in ai_client.py) -> parse_document.
 Nothing here touches the database, so each step can be tested on its own.
 """
 
@@ -8,20 +8,13 @@ import logging
 import re
 from dataclasses import dataclass, field
 
-import requests
 from django.conf import settings
 
+from .ai_client import GenerationError, request_completion
+from .quality import VAGUE_WORDS
 from .sample_document import SAMPLE_DOCUMENT
 
 logger = logging.getLogger(__name__)
-
-
-class GenerationError(Exception):
-    """The AI service failed or returned something unusable."""
-
-
-class GeneratorNotConfigured(GenerationError):
-    """No API key is set and demo mode is off."""
 
 
 @dataclass
@@ -41,18 +34,22 @@ class ParsedDocument:
 
 
 PROMPT = """\
-Write a software requirements specification based on IEEE 830 for this system.
+You are an experienced business analyst. Write a software requirements specification based on \
+IEEE 830 for this system.
 
 System name: {name}
 What the user said about it: {brief}
 
+Before you write, work out who uses this system, what each of them needs to finish their work, and
+what can go wrong. If the description is short, include what a real system of this kind needs.
+
 Use exactly these four headings and this layout:
 
 ## 1. Introduction
-Two or three sentences on the purpose and scope.
+Three or four sentences on the purpose, the scope, and what is left out.
 
 ## 2. Overall Description
-Two or three sentences on the users and how the product fits their work.
+Three or four sentences on each kind of user and how the product fits their work.
 
 ## 3. Functional Requirements
 FR-01 | One clear, testable sentence. | High | -
@@ -61,13 +58,30 @@ FR-02 | One clear, testable sentence. | Medium | FR-01
 ## 4. Non-Functional Requirements
 NFR-01 | One measurable sentence. | High
 
+What to cover:
+- Functional: accounts and roles, the main work of every kind of user from start to finish, the
+  records and how they change, search, notifications, reports, administration, and what happens
+  with wrong input, cancellations and conflicts. Skip an area that this system does not need.
+- Non-functional: speed, capacity, security, privacy, availability, backup, accessibility,
+  supported devices, and maintenance.
+
 Rules:
-- Write about 25 functional and 15 non-functional requirements, specific to this system.
+- Write about {functional} functional and {non_functional} non-functional requirements. Stop earlier
+  if the next one would repeat an idea.
+- Use the words of this subject. Say "Librarians can extend a loan by 14 days", not "Users can edit
+  records".
+- Each requirement says who does what, or what the system does, in one sentence. Join no second
+  requirement to it.
+- Give a number wherever something is measured, such as a time, a size or a percentage.
+- Do not use these words, because they cannot be tested: {vague_words}.
 - Put each requirement on one line, with its fields separated by "|".
-- Priority is High, Medium or Low.
-- The last functional field is the code of a requirement it depends on, or "-".
+- Priority is High for what the first release cannot work without, Medium or Low for the rest.
+- The last functional field is the code of an earlier requirement it depends on, or "-".
 - Do not add a table header, bold text, or anything outside the four sections.
 """
+
+# How many functional and non-functional requirements to ask for.
+DETAIL_LEVELS = {"short": (12, 8), "standard": (25, 15), "detailed": (45, 20)}
 
 SECTION_HEADINGS = {
     "introduction": re.compile(r"^1\.?\s+introduction\b", re.I),
@@ -79,54 +93,44 @@ REQUIREMENT_CODE = re.compile(r"\b(?:FR|NFR)-\d+\b", re.I)
 PRIORITIES = {"high": "High", "medium": "Medium", "low": "Low"}
 
 
-def generate_document(name, brief=""):
+def generate_document(name, brief="", detail="standard"):
     """Return (document, is_sample) for a system. Raises GenerationError."""
     if settings.AI_DEMO_MODE:
-        return parse_document(SAMPLE_DOCUMENT.replace("{name}", name)), True
+        return sample_document(name, detail), True
 
-    document = parse_document(request_completion(build_prompt(name, brief)))
+    document = parse_document(request_completion(build_prompt(name, brief, detail)))
     if not document.functional or not document.non_functional:
         logger.error("The AI response did not contain both requirement lists")
         raise GenerationError("The AI returned an incomplete document. Please try again.")
     return document, False
 
 
-def build_prompt(name, brief=""):
-    return PROMPT.format(name=name, brief=brief.strip() or "No extra details were given.")
+def sample_document(name, detail="standard"):
+    """Return the first part of the sample, as long as the chosen level of detail."""
+    functional, non_functional = DETAIL_LEVELS[detail]
+    document = parse_document(SAMPLE_DOCUMENT.replace("{name}", name))
+    document.functional = document.functional[:functional]
+    document.non_functional = document.non_functional[:non_functional]
+    return document
 
 
-def request_completion(prompt):
-    if not settings.TOGETHER_API_KEY:
-        raise GeneratorNotConfigured(
-            "AI generation is not set up. Add TOGETHER_API_KEY or turn on AI_DEMO_MODE."
-        )
-    try:
-        response = requests.post(
-            settings.TOGETHER_API_URL,
-            headers={"Authorization": f"Bearer {settings.TOGETHER_API_KEY}"},
-            json={
-                "model": settings.TOGETHER_MODEL,
-                "messages": [{"role": "user", "content": prompt}],
-                "max_tokens": 8000,
-                "temperature": 0.5,
-            },
-            timeout=settings.AI_TIMEOUT_SECONDS,
-        )
-        response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
-    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as error:
-        logger.exception("The AI request failed")
-        raise GenerationError("The AI service could not be reached. Please try again.") from error
-    if not content:
-        raise GenerationError("The AI returned an empty answer. Please try again.")
-    return content
+def build_prompt(name, brief="", detail="standard"):
+    functional, non_functional = DETAIL_LEVELS[detail]
+    return PROMPT.format(
+        name=name,
+        brief=brief.strip() or "No extra details were given.",
+        functional=functional,
+        non_functional=non_functional,
+        # The same list that the quality check uses, so the two never disagree.
+        vague_words=", ".join(VAGUE_WORDS),
+    )
 
 
 def parse_document(text):
     """Read the four sections out of the AI's answer, ignoring malformed lines."""
     document = ParsedDocument()
     paragraphs = {"introduction": [], "overview": []}
-    seen_codes = set()
+    seen = set()
     section = None
 
     for raw_line in text.splitlines():
@@ -139,9 +143,10 @@ def parse_document(text):
                 paragraphs[section].append(line)
         elif section:
             requirement = parse_requirement(line, has_dependency=section == "functional")
-            # Codes are unique in a project, so a repeated line is dropped.
-            if requirement and requirement.code not in seen_codes:
-                seen_codes.add(requirement.code)
+            # A repeated code cannot be saved, and a repeated sentence adds nothing.
+            keys = requirement and {requirement.code, requirement.title.lower()}
+            if keys and not keys & seen:
+                seen |= keys
                 getattr(document, section).append(requirement)
 
     document.introduction = "\n".join(paragraphs["introduction"])

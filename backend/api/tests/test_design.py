@@ -7,15 +7,16 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.utils import isolate_apps
 
 from api.models import Activity, SystemDesign
+from api.services.ai_client import GenerationError
 from api.services.design import clean_design, clean_tables, parse_design, uncovered_codes
 from api.services.design_code import to_django, to_sql
 from api.services.sample_designs import CLINIC, GENERIC, GYM, LIBRARY, SCHOOL
-from api.services.srs_generator import GenerationError
+from api.services.srs_generator import sample_document
 
 from .test_api import ApiTestCase
 
 SAMPLES = {"generic": GENERIC, "school": SCHOOL, "library": LIBRARY, "clinic": CLINIC, "gym": GYM}
-SAMPLE_CODES = {f"FR-{number:02d}" for number in range(1, 13)}
+SAMPLE_CODES = {f"FR-{number:02d}" for number in range(1, 46)}
 
 ANSWER = """\
 ## 1. Summary
@@ -223,10 +224,10 @@ class DesignApiTests(ApiTestCase):
 
     def test_sample_links_codes_only_to_the_sample_document(self):
         self.assertIsNone(self.create().data["uncovered"])
-        self.project.is_sample = True
-        self.project.save()
-        self.make_requirement(code="FR-30")
-        self.assertEqual(self.client.post(self.url).data["uncovered"], ["FR-30"])
+        first = sample_document("").functional[0]
+        self.project.requirements.update(title=first.title)
+        self.make_requirement(code="FR-02")
+        self.assertEqual(self.client.post(self.url).data["uncovered"], ["FR-02"])
 
     def test_is_outdated_after_a_requirement_changes(self):
         self.create()

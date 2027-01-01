@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Demo designs, written by hand in the same format that the AI is asked for.
 
 Each one matches the codes of the sample requirements in `sample_document.py`.
@@ -52,14 +53,14 @@ Manager | Assigns work and follows progress
 Administrator | Controls accounts and roles
 
 ## Use cases
-Register and sign in | Staff, Manager, Administrator | FR-01, FR-02
-Choose a language | Staff, Manager, Administrator | FR-12
-Manage records | Staff | FR-04, FR-08
-Search records | Staff, Manager | FR-05
-Assign a record | Manager | FR-06, FR-07
-Follow progress | Manager | FR-09, FR-10
-Assign roles | Administrator | FR-03
-View the change history | Administrator | FR-11
+Register and sign in | Staff, Manager, Administrator | FR-01, FR-02, FR-13, FR-14, FR-27, FR-28
+Change personal settings | Staff, Manager, Administrator | FR-12, FR-29, FR-30, FR-45
+Manage records | Staff | FR-04, FR-08, FR-16, FR-18, FR-23, FR-31, FR-32, FR-33, FR-36
+Search records | Staff, Manager | FR-05, FR-24, FR-34, FR-35
+Assign a record | Manager | FR-06, FR-07, FR-19, FR-20, FR-21, FR-22, FR-37, FR-38, FR-39
+Follow progress | Manager | FR-09, FR-10, FR-17, FR-25, FR-40, FR-41
+Manage accounts and roles | Administrator | FR-03, FR-15, FR-26, FR-44
+View the change history | Administrator | FR-11, FR-42, FR-43
 
 """
     + COMMON_COMPONENTS
@@ -111,14 +112,14 @@ Principal | Plans classes and follows results
 Administrator | Controls accounts and roles
 
 ## Use cases
-Register and sign in | Teacher, Principal, Administrator | FR-01, FR-02
-Choose a language | Teacher, Principal, Administrator | FR-12
-Manage student records | Teacher | FR-04, FR-08
-Search students and classes | Teacher, Principal | FR-05
-Assign a class to a teacher | Principal | FR-06, FR-07
-Follow attendance and grades | Principal | FR-09, FR-10
-Assign roles | Administrator | FR-03
-View the change history | Administrator | FR-11
+Register and sign in | Teacher, Principal, Administrator | FR-01, FR-02, FR-13, FR-14, FR-27, FR-28
+Change personal settings | Teacher, Principal, Administrator | FR-12, FR-29, FR-30, FR-45
+Manage student records | Teacher | FR-04, FR-08, FR-16, FR-18, FR-23, FR-31, FR-32, FR-33, FR-36
+Search students and classes | Teacher, Principal | FR-05, FR-24, FR-34, FR-35
+Assign a class to a teacher | Principal | FR-06, FR-07, FR-19, FR-20, FR-21, FR-22, FR-37, FR-38, FR-39
+Follow attendance and grades | Principal | FR-09, FR-10, FR-17, FR-25, FR-40, FR-41
+Manage accounts and roles | Administrator | FR-03, FR-15, FR-26, FR-44
+View the change history | Administrator | FR-11, FR-42, FR-43
 
 """
     + COMMON_COMPONENTS
@@ -191,14 +192,14 @@ Manager | Follows loans and overdue books
 Administrator | Controls accounts and roles
 
 ## Use cases
-Register and sign in | Librarian, Manager, Administrator | FR-01, FR-02
-Choose a language | Librarian, Manager, Administrator | FR-12
-Manage books and loans | Librarian | FR-04, FR-08
-Search the catalogue | Librarian, Manager | FR-05
-Assign work to a librarian | Manager | FR-06, FR-07
-Follow overdue loans | Manager | FR-09, FR-10
-Assign roles | Administrator | FR-03
-View the change history | Administrator | FR-11
+Register and sign in | Librarian, Manager, Administrator | FR-01, FR-02, FR-13, FR-14, FR-27, FR-28
+Change personal settings | Librarian, Manager, Administrator | FR-12, FR-29, FR-30, FR-45
+Manage books and loans | Librarian | FR-04, FR-08, FR-16, FR-18, FR-23, FR-31, FR-32, FR-33, FR-36
+Search the catalogue | Librarian, Manager | FR-05, FR-24, FR-34, FR-35
+Assign work to a librarian | Manager | FR-06, FR-07, FR-19, FR-20, FR-21, FR-22, FR-37, FR-38, FR-39
+Follow overdue loans | Manager | FR-09, FR-10, FR-17, FR-25, FR-40, FR-41
+Manage accounts and roles | Administrator | FR-03, FR-15, FR-26, FR-44
+View the change history | Administrator | FR-11, FR-42, FR-43
 
 """
     + COMMON_COMPONENTS
@@ -269,14 +270,14 @@ Clinic manager | Plans the work and follows appointments
 Administrator | Controls accounts and roles
 
 ## Use cases
-Register and sign in | Receptionist, Clinic manager, Administrator | FR-01, FR-02
-Choose a language | Receptionist, Clinic manager, Administrator | FR-12
-Manage patients and appointments | Receptionist | FR-04, FR-08
-Search appointments | Receptionist, Clinic manager | FR-05
-Assign an appointment to a doctor | Clinic manager | FR-06, FR-07
-Follow open appointments | Clinic manager | FR-09, FR-10
-Assign roles | Administrator | FR-03
-View the change history | Administrator | FR-11
+Register and sign in | Receptionist, Clinic manager, Administrator | FR-01, FR-02, FR-13, FR-14, FR-27, FR-28
+Change personal settings | Receptionist, Clinic manager, Administrator | FR-12, FR-29, FR-30, FR-45
+Manage patients and appointments | Receptionist | FR-04, FR-08, FR-16, FR-18, FR-23, FR-31, FR-32, FR-33, FR-36
+Search appointments | Receptionist, Clinic manager | FR-05, FR-24, FR-34, FR-35
+Assign an appointment to a doctor | Clinic manager | FR-06, FR-07, FR-19, FR-20, FR-21, FR-22, FR-37, FR-38, FR-39
+Follow open appointments | Clinic manager | FR-09, FR-10, FR-17, FR-25, FR-40, FR-41
+Manage accounts and roles | Administrator | FR-03, FR-15, FR-26, FR-44
+View the change history | Administrator | FR-11, FR-42, FR-43
 
 """
     + COMMON_COMPONENTS
@@ -340,14 +341,14 @@ Gym manager | Plans classes and follows payments
 Administrator | Controls accounts and roles
 
 ## Use cases
-Register and sign in | Receptionist, Gym manager, Administrator | FR-01, FR-02
-Choose a language | Receptionist, Gym manager, Administrator | FR-12
-Manage members and bookings | Receptionist | FR-04, FR-08
-Search members | Receptionist, Gym manager | FR-05
-Assign a class to a trainer | Gym manager | FR-06, FR-07
-Follow memberships and payments | Gym manager | FR-09, FR-10
-Assign roles | Administrator | FR-03
-View the change history | Administrator | FR-11
+Register and sign in | Receptionist, Gym manager, Administrator | FR-01, FR-02, FR-13, FR-14, FR-27, FR-28
+Change personal settings | Receptionist, Gym manager, Administrator | FR-12, FR-29, FR-30, FR-45
+Manage members and bookings | Receptionist | FR-04, FR-08, FR-16, FR-18, FR-23, FR-31, FR-32, FR-33, FR-36
+Search members | Receptionist, Gym manager | FR-05, FR-24, FR-34, FR-35
+Assign a class to a trainer | Gym manager | FR-06, FR-07, FR-19, FR-20, FR-21, FR-22, FR-37, FR-38, FR-39
+Follow memberships and payments | Gym manager | FR-09, FR-10, FR-17, FR-25, FR-40, FR-41
+Manage accounts and roles | Administrator | FR-03, FR-15, FR-26, FR-44
+View the change history | Administrator | FR-11, FR-42, FR-43
 
 """
     + COMMON_COMPONENTS

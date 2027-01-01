@@ -9,7 +9,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
 from api.models import Activity, Project, ProjectMember, Requirement
-from api.services.srs_generator import GenerationError
+from api.services.ai_client import GenerationError
 
 User = get_user_model()
 
@@ -99,13 +99,18 @@ class ProjectTests(ApiTestCase):
     @override_settings(AI_DEMO_MODE=True)
     def test_generate_saves_the_project_and_requirements(self):
         response = self.client.post(
-            "/api/projects/generate/", {"name": "Gym", "brief": "Track memberships"}
+            "/api/projects/generate/",
+            {"name": "Gym", "brief": "Track memberships", "detail": "detailed"},
         )
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.data["requirement_count"], 20)
+        self.assertEqual(response.data["requirement_count"], 65)
         project = Project.objects.get(pk=response.data["id"])
         self.assertEqual((project.owner, project.brief), (self.user, "Track memberships"))
         self.assertTrue(project.is_sample)
+
+    def test_generate_refuses_an_unknown_level_of_detail(self):
+        data = {"name": "Gym", "detail": "endless"}
+        self.assertEqual(self.client.post("/api/projects/generate/", data).status_code, 400)
 
     def test_failed_generation_saves_nothing(self):
         error = GenerationError("Try again")

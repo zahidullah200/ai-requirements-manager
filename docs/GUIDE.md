@@ -8,7 +8,7 @@ behind the main decisions.
 ```text
 React (browser)  --JSON over HTTP-->  Django REST Framework  -->  database
                                               |
-                                              +-->  Together AI (only the server has the key)
+                                              +-->  Claude, OpenAI or Together AI (only the server has the key)
 ```
 
 The frontend only shows data and sends requests. Every rule that matters, such as who may edit, is
@@ -57,7 +57,8 @@ The views stay short because the work is in `api/services/`:
 
 | File | Job |
 | --- | --- |
-| `srs_generator.py` | Build the prompt, call the AI, and turn its answer into Python objects |
+| `ai_client.py` | Send a prompt to Anthropic, OpenAI or Together AI and return the text |
+| `srs_generator.py` | Build the prompt and turn the answer into Python objects |
 | `documents.py` | Save those objects and link the ones that depend on each other |
 | `design.py` | Ask for a system design, read the answer, and remove names that do not exist |
 | `design_code.py` | Write the designed tables as PostgreSQL and as Django models |
@@ -94,9 +95,28 @@ a viewer and an editor.
 calculated in the database with `annotate`. Without them, a project with 70 requirements would need
 a separate query for the links of each one.
 
+**How can it work with three AI services?**
+Only `ai_client.py` knows about them. Each service has one small function that yields text, and a
+dictionary connects its name to that function and its settings. This is the strategy pattern. To add a
+service, write one more function. The rest of the app only calls `request_completion(prompt)`.
+
+**How do you get better requirements from the AI?**
+The prompt asks for the users and their work first, lists the areas to cover, and tells the model to
+stop before it repeats itself. It also forbids the words in `VAGUE_WORDS`, which is the same list that
+the quality check uses. The user chooses the amount of detail.
+
+**How do you test AI code without paying for it?**
+`test_ai_client.py` starts a small local server that answers like each service. The real libraries
+talk to it, so the tests cover the request, the streamed answer and the errors. They cannot show how
+good a real answer is.
+
+**Why is the answer streamed?**
+A long answer can take minutes. A connection that stays silent for that long is often closed on the
+way, so the server reads the answer in pieces and joins them.
+
 **What if the AI returns something broken?**
-The parser skips lines it cannot read. If a whole list is missing, the user gets an error and nothing
-is saved. Links to codes the AI never wrote are left out.
+The parser skips lines it cannot read. If a whole list is missing, or the answer was cut off,
+the user gets an error and nothing is saved. Links to codes the AI never wrote are left out.
 
 **What if two people save a version at the same time?**
 `save_version` locks the project row with `select_for_update`, so they get different numbers on

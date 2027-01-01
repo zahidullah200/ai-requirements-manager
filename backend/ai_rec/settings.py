@@ -123,10 +123,15 @@ SPECTACULAR_SETTINGS = {
 }
 
 AI_DEMO_MODE = env_bool("AI_DEMO_MODE")
+# Which service writes the requirements and the design: anthropic, openai or together.
+AI_PROVIDER = (os.getenv("AI_PROVIDER") or "together").strip().lower()
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL") or "claude-opus-5-6"
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL") or "gpt-6.3-astra"
 TOGETHER_API_KEY = os.getenv("TOGETHER_API_KEY", "")
-TOGETHER_API_URL = "https://api.together.ai/v1/chat/completions"
 TOGETHER_MODEL = os.getenv("TOGETHER_MODEL") or "deepseek-ai/DeepSeek-V4.1-Flash"
-AI_TIMEOUT_SECONDS = 180
+AI_TIMEOUT_SECONDS = 300
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

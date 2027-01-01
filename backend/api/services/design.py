@@ -12,8 +12,9 @@ import re
 
 from django.conf import settings
 
+from .ai_client import GenerationError, request_completion
 from .sample_designs import sample_design
-from .srs_generator import REQUIREMENT_CODE, GenerationError, request_completion
+from .srs_generator import REQUIREMENT_CODE, sample_document
 
 logger = logging.getLogger(__name__)
 
@@ -81,9 +82,7 @@ def generate_design(project):
     requirements = active_requirements(project)
     if settings.AI_DEMO_MODE:
         content = parse_design(sample_design(project.name))
-        # The sample names codes of the sample document, not of other requirements.
-        codes = {item.code for item in requirements} if project.is_sample else set()
-        return clean_design(content, codes), True
+        return clean_design(content, sample_codes(requirements)), True
 
     content = parse_design(request_completion(build_prompt(project, requirements)))
     content = clean_design(content, {item.code for item in requirements})
@@ -91,6 +90,12 @@ def generate_design(project):
         logger.error("The AI response did not contain use cases and tables")
         raise GenerationError("The AI returned an incomplete design. Please try again.")
     return content, False
+
+
+def sample_codes(requirements):
+    """Codes that still mean what the sample design thinks they mean."""
+    titles = {item.code: item.title for item in sample_document("", "detailed").functional}
+    return {item.code for item in requirements if titles.get(item.code) == item.title}
 
 
 def active_requirements(project):

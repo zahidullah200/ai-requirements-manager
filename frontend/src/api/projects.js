@@ -13,9 +13,10 @@ export const createProject = (values) => data(client.post("projects/", values));
 export const updateProject = (id, values) => data(client.patch(`projects/${id}/`, values));
 export const deleteProject = (id) => data(client.delete(`projects/${id}/`));
 
-// Writing a whole document can take the AI a few minutes.
+// Writing a whole document can take the AI a few minutes. The server gives up after 5.
+const AI_TIMEOUT = { timeout: 320_000 };
 export const generateProject = (values) =>
-  data(client.post("projects/generate/", values, { timeout: 200_000 }));
+  data(client.post("projects/generate/", values, AI_TIMEOUT));
 
 export const getQuality = (id) => data(client.get(`projects/${id}/quality/`));
 export const getActivity = (id, page) =>
@@ -45,7 +46,7 @@ export const compareVersion = (id, versionId) =>
 
 export const getDesign = (id) => data(client.get(`projects/${id}/design/`));
 export const createDesign = (id) =>
-  data(client.post(`projects/${id}/design/`, null, { timeout: 200_000 }));
+  data(client.post(`projects/${id}/design/`, null, AI_TIMEOUT));
 export const updateTables = (id, tables) =>
   data(client.patch(`projects/${id}/design/`, { tables }));
 

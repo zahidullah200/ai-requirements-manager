@@ -1,7 +1,7 @@
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
-from api.services.srs_generator import GenerationError, GeneratorNotConfigured
+from api.services.ai_client import GenerationError, GeneratorNotConfigured
 
 
 class AIFailed(APIException):

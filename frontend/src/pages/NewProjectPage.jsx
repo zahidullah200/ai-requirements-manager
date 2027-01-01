@@ -1,4 +1,15 @@
-import { Alert, Box, Button, Card, Chip, LinearProgress, Stack, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  Chip,
+  LinearProgress,
+  Stack,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from "@mui/material";
 import { Form, Formik } from "formik";
 import { useNavigate } from "react-router";
 import * as yup from "yup";
@@ -23,6 +34,12 @@ const EXAMPLES = [
     brief:
       "Members buy plans and book classes. Trainers manage their timetable. The owner tracks payments and attendance.",
   },
+];
+
+const DETAIL_LEVELS = [
+  { value: "short", label: "Short", count: 20 },
+  { value: "standard", label: "Standard", count: 40 },
+  { value: "detailed", label: "Detailed", count: 65 },
 ];
 
 const schema = yup.object({
@@ -55,7 +72,7 @@ export default function NewProjectPage() {
       </Typography>
 
       <Formik
-        initialValues={{ name: "", brief: "", mode: "ai" }}
+        initialValues={{ name: "", brief: "", detail: "standard", mode: "ai" }}
         validationSchema={schema}
         onSubmit={submit}
       >
@@ -101,6 +118,29 @@ export default function NewProjectPage() {
                     minRows={6}
                     disabled={isSubmitting}
                   />
+                  <Box>
+                    <Typography id="detail-label" sx={{ fontWeight: 600, mb: 1 }}>
+                      How detailed should it be?
+                    </Typography>
+                    <ToggleButtonGroup
+                      exclusive
+                      size="small"
+                      value={values.detail}
+                      onChange={(_, value) => value && setFieldValue("detail", value)}
+                      disabled={isSubmitting}
+                      aria-labelledby="detail-label"
+                    >
+                      {DETAIL_LEVELS.map(({ value, label }) => (
+                        <ToggleButton key={value} value={value} sx={{ textTransform: "none", px: 2 }}>
+                          {label}
+                        </ToggleButton>
+                      ))}
+                    </ToggleButtonGroup>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                      About {DETAIL_LEVELS.find(({ value }) => value === values.detail).count}{" "}
+                      requirements. More detail takes longer.
+                    </Typography>
+                  </Box>
                   {generating && (
                     <Box role="status">
                       <LinearProgress />

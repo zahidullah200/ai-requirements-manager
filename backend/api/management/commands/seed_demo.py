@@ -6,11 +6,16 @@ from django.utils import timezone
 
 from api.models import Activity, Comment, Project, ProjectMember, Requirement, Role, SystemDesign
 from api.services import history
-from api.services.design import active_requirements, clean_design, fingerprint, parse_design
+from api.services.design import (
+    active_requirements,
+    clean_design,
+    fingerprint,
+    parse_design,
+    sample_codes,
+)
 from api.services.documents import add_requirements
 from api.services.sample_designs import sample_design
-from api.services.sample_document import SAMPLE_DOCUMENT
-from api.services.srs_generator import parse_document
+from api.services.srs_generator import sample_document
 from api.services.versions import save_version
 
 PASSWORD = "demo-pass-2027"  # Only for the local demo accounts created here.
@@ -42,7 +47,7 @@ class Command(BaseCommand):
         return user
 
     def create_project(self, owner, reviewer):
-        document = parse_document(SAMPLE_DOCUMENT.replace("{name}", PROJECT))
+        document = sample_document(PROJECT, "short")
         project = Project.objects.create(
             owner=owner,
             name=PROJECT,
@@ -105,7 +110,7 @@ class Command(BaseCommand):
         content = parse_design(sample_design(project.name))
         SystemDesign.objects.create(
             project=project,
-            content=clean_design(content, {item.code for item in requirements}),
+            content=clean_design(content, sample_codes(requirements)),
             is_sample=True,
             source=fingerprint(requirements),
             created_at=timezone.now(),

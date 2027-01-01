@@ -1,9 +1,10 @@
 from unittest.mock import Mock, patch
 
-import requests
 from django.test import SimpleTestCase, override_settings
 
 from api.services import srs_generator as generator
+from api.services.ai_client import GenerationError
+from api.services.quality import VAGUE_WORDS, check_text
 
 ANSWER = """\
 # Software Requirements Specification
@@ -46,40 +47,51 @@ class ParseDocumentTests(SimpleTestCase):
         self.assertEqual(self.document.non_functional[0].title, "Pages load within 2 seconds.")
 
 
-@override_settings(AI_DEMO_MODE=False, TOGETHER_API_KEY="test-key")
+class SampleTests(SimpleTestCase):
+    def test_the_sample_passes_the_quality_check(self):
+        document = generator.sample_document("School", "detailed")
+        for kind in ("functional", "non_functional"):
+            for item in getattr(document, kind):
+                with self.subTest(item.code):
+                    self.assertEqual(list(check_text(Mock(kind=kind, title=item.title))), [])
+
+    def test_every_level_of_detail_is_complete(self):
+        for detail, counts in generator.DETAIL_LEVELS.items():
+            document = generator.sample_document("School", detail)
+            self.assertEqual((len(document.functional), len(document.non_functional)), counts)
+            codes = {item.code for item in document.functional}
+            for item in document.functional:
+                self.assertLessEqual(set(item.depends_on), codes)
+
+
+@override_settings(AI_DEMO_MODE=False)
 class GenerateDocumentTests(SimpleTestCase):
     def answer_with(self, content):
-        response = Mock()
-        response.json.return_value = {"choices": [{"message": {"content": content}}]}
-        return patch.object(generator.requests, "post", return_value=response)
+        return patch.object(generator, "request_completion", return_value=content)
 
-    def test_sends_the_brief_to_the_ai(self):
-        with self.answer_with(ANSWER) as post:
-            _, is_sample = generator.generate_document("School", "Track attendance by class")
-        prompt = post.call_args.kwargs["json"]["messages"][0]["content"]
-        self.assertIn("Track attendance by class", prompt)
+    def test_the_prompt_has_the_brief_the_detail_and_the_quality_rules(self):
+        with self.answer_with(ANSWER) as request:
+            _, is_sample = generator.generate_document("School", "Track attendance", "detailed")
+        prompt = request.call_args.args[0]
+        for text in ("Track attendance", "about 45 functional and 20 non-functional", *VAGUE_WORDS):
+            self.assertIn(text, prompt)
         self.assertFalse(is_sample)
 
     def test_rejects_an_answer_without_requirements(self):
         with self.answer_with("Sorry, I cannot help."), self.assertLogs(generator.logger):
-            with self.assertRaises(generator.GenerationError):
+            with self.assertRaises(GenerationError):
                 generator.generate_document("School")
 
-    def test_network_failure_becomes_a_generation_error(self):
-        with patch.object(generator.requests, "post", side_effect=requests.Timeout):
-            with self.assertLogs(generator.logger), self.assertRaises(generator.GenerationError):
-                generator.generate_document("School")
-
-    @override_settings(TOGETHER_API_KEY="")
-    def test_missing_key_is_reported(self):
-        with self.assertRaises(generator.GeneratorNotConfigured):
-            generator.generate_document("School")
+    def test_drops_a_requirement_that_was_written_twice(self):
+        repeated = ANSWER.replace(
+            "FR-03 | This line was cut o", "FR-03 | parents can view attendance. | Low | -"
+        )
+        self.assertEqual(len(generator.parse_document(repeated).functional), 2)
 
     @override_settings(AI_DEMO_MODE=True)
     def test_demo_mode_makes_no_request(self):
-        with patch.object(generator.requests, "post") as post:
+        with self.answer_with(ANSWER) as request:
             document, is_sample = generator.generate_document("School")
-        post.assert_not_called()
+        request.assert_not_called()
         self.assertTrue(is_sample)
-        self.assertEqual((len(document.functional), len(document.non_functional)), (12, 8))
         self.assertIn("School", document.introduction)

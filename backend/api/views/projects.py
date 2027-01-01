@@ -111,9 +111,9 @@ class ProjectViewSet(viewsets.ModelViewSet):
         """Create a project and let the AI write its requirements."""
         serializer = GenerateProjectSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        name, brief = serializer.validated_data["name"], serializer.validated_data["brief"]
+        name, brief, detail = (serializer.validated_data[k] for k in ("name", "brief", "detail"))
 
-        document, is_sample = ask_ai(generate_document, name, brief)
+        document, is_sample = ask_ai(generate_document, name, brief, detail)
 
         # All or nothing: a failure never leaves a half-saved project behind.
         with transaction.atomic():

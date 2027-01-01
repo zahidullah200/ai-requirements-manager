@@ -6,6 +6,7 @@ from rest_framework import serializers
 from .models import Activity, Comment, Project, ProjectMember, ProjectVersion, Requirement, Role
 from .services.design import COLUMN_TYPES, COMPONENT_KINDS, identifier
 from .services.quality import reaches
+from .services.srs_generator import DETAIL_LEVELS
 
 User = get_user_model()
 
@@ -43,6 +44,11 @@ class AuthResponseSerializer(serializers.Serializer):
 class GenerateProjectSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
     brief = serializers.CharField(max_length=4000, required=False, allow_blank=True, default="")
+    detail = serializers.ChoiceField(
+        choices=list(DETAIL_LEVELS),
+        default="standard",
+        help_text="How many requirements to write: about 20, 40 or 65.",
+    )
 
 
 class RequirementCodesField(serializers.ListField):

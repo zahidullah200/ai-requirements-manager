@@ -14,7 +14,8 @@ the app works.
 ## Features
 
 - **Draft with AI.** Describe a system and its users, and a language model writes an introduction, an
-  overview, and functional and non-functional requirements. The layout is based on IEEE 830.
+  overview, and about 20, 40 or 65 requirements. The layout is based on IEEE 830.
+- **Bring your own AI key.** Use Claude, OpenAI (the company behind ChatGPT) or Together AI.
 - **Review together.** Invite people as viewers or editors, comment on a requirement, and accept or
   reject one or many at a time.
 - **System design.** Turn the requirements into use case, architecture, main flow and database diagrams,
@@ -44,7 +45,7 @@ For a tour of the code and the reasons behind it, read the [guide](docs/GUIDE.md
 | --- | --- |
 | Backend | Python, Django 5.2, Django REST Framework, token authentication, django-filter |
 | Database | SQLite for local use, PostgreSQL through `DATABASE_URL` |
-| AI | Together AI chat completions API, with a configurable model |
+| AI | Anthropic, OpenAI or Together AI, with a configurable model |
 | Frontend | React 19, Vite, Material UI, React Router, Formik and Yup, Axios, Mermaid, jsPDF |
 | Quality | Django test suite, Vitest, Ruff, ESLint, GitHub Actions, OpenAPI documentation |
 
@@ -91,22 +92,43 @@ Open <http://localhost:5173> and create an account.
 
 ### Use the real AI
 
-Demo mode is on at first. To generate real requirements, create a key at
-[Together AI](https://api.together.ai), then change `backend/.env` and restart the backend:
+Demo mode is on at first and shows sample content. **For real results, use your own API key.** A
+stronger model, such as the newest ones from Anthropic (Claude) or OpenAI, can write more specific
+requirements and better designs than a small one.
 
-```ini
-AI_DEMO_MODE=false
-TOGETHER_API_KEY=your-key
-```
+1. Create a key with one of these services:
+
+   | `AI_PROVIDER` | Create a key at | Setting for the key | Default model |
+   | --- | --- | --- | --- |
+   | `anthropic` | [platform.claude.com](https://platform.claude.com) | `ANTHROPIC_API_KEY` | `claude-opus-5-6` |
+   | `openai` | [platform.openai.com](https://platform.openai.com) | `OPENAI_API_KEY` | `gpt-6.3-astra` |
+   | `together` | [api.together.ai](https://api.together.ai) | `TOGETHER_API_KEY` | `deepseek-ai/DeepSeek-V4.1-Flash` |
+
+2. Change `backend/.env`. For Claude:
+
+   ```ini
+   AI_DEMO_MODE=false
+   AI_PROVIDER=anthropic
+   ANTHROPIC_API_KEY=your-key
+   ```
+
+3. Restart the backend and create a new project.
+
+Each request is paid from that API account. A ChatGPT or Claude chat subscription is separate from it.
+To use another model, such as a cheaper one, set `ANTHROPIC_MODEL`, `OPENAI_MODEL` or `TOGETHER_MODEL`.
+
+The automated tests run the official libraries against a local server that imitates these services.
+Generation with a live key has not been tested yet.
 
 The key stays on the server. The browser never receives it, and Git ignores `.env`.
 
 ## How generation works
 
-1. The API checks the name and description, and builds a prompt that asks for a fixed layout.
-2. The model answers with one requirement per line, such as
+1. The API checks the name and description, and builds a prompt. It asks for a fixed layout, lists the
+   areas to cover, and forbids the vague words that the quality check looks for.
+2. [`ai_client.py`](backend/api/services/ai_client.py) sends it to the chosen service. The model answers with one requirement per line, such as
    `FR-02 | Parents can view attendance. | High | FR-01`.
-3. A parser reads the sections and skips headers, malformed rows and lines that were cut off.
+3. A parser reads the sections and skips headers, malformed rows and repeated requirements.
 4. The project and its requirements are saved in one database transaction, so a failure never leaves
    half a document behind.
 
@@ -161,7 +183,7 @@ npm run lint
 npm run build
 ```
 
-The backend tests cover access for every role, generation failures, parsing of AI answers, the quality
+The backend tests cover access for every role, the requests to each AI service, generation failures, parsing of AI answers, the quality
 rules, dependency loops, system designs and the code made from them, versions, and the migrations that move existing data.
 
 ## Project structure
