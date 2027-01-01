@@ -88,6 +88,7 @@ textarea.raw{flex:1;width:100%;min-height:330px;white-space:pre;overflow:auto;fo
 .after{margin-top:24px}
 
 .code3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px 24px;margin-top:20px}.code3>*{display:flex;flex-direction:column}.code3>*:last-child{grid-column:1/-1}.code3 pre{flex:1}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:32px 0}.keys p{color:var(--soft);margin-top:4px}#env{background:#0d0c42}
 .pick{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 20px;align-items:center;margin-top:28px}
 .pick .row button[aria-pressed=true]{background:#3a39a8;color:#fff;border-color:#3a39a8}
 .path{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -113,7 +114,7 @@ ul.plain{padding-left:20px;margin:14px 0 0;color:var(--soft)}ul.plain li{margin-
 footer{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
 footer a{color:#fff}
 @media(max-width:900px){.hero,.setup{grid-template-columns:minmax(0,1fr)}.steps,.path{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){.code3,.two,.qa,.shots,.steps,.path,.nums{grid-template-columns:minmax(0,1fr)}.nums{gap:18px}.path{gap:10px}
+@media(max-width:640px){.keys,.code3,.two,.qa,.shots,.steps,.path,.nums{grid-template-columns:minmax(0,1fr)}.nums{gap:18px}.path{gap:10px}
 .pick{grid-template-columns:minmax(0,1fr);gap:6px}.app{padding:16px 14px}.req{grid-template-columns:minmax(0,1fr) auto}.req textarea,.req .note{grid-column:1/-1;padding-left:0}.req>label{padding-top:10px}.req .vote{grid-row:1;grid-column:2}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:10px}header b{flex-basis:100%}}
 </style>
 </head>
@@ -132,7 +133,7 @@ footer a{color:#fff}
         <a class="btn main" href="https://github.com/zahidullah200/ai-requirements-manager">View the code</a>
         <a class="btn" href="#run">Run it yourself</a>
       </div>
-      <p class="stack">Built with Django REST Framework and React.</p>
+      <p class="stack">Built with Django REST Framework and React. Bring your own AI key from Claude, OpenAI or Together AI.</p>
     </div>
     <section class="app" aria-label="Try the quality check">
       <div class="score"><div><strong id="score"></strong><br><span id="count" role="status"></span></div><button id="reset" type="button">Reset</button></div>
@@ -146,7 +147,7 @@ footer a{color:#fff}
   <h2>Unclear requirements are expensive to fix later</h2>
   <p class="lead">“The page must be fast” means something different to everyone who reads it. This app gives a team a first draft to react to, then helps them turn it into statements that a developer can build and a tester can check.</p>
   <ol class="steps">
-    <li><h3>Describe</h3><p>Write a few sentences about the system. The AI drafts functional and non-functional requirements, in a layout based on IEEE 830.</p></li>
+    <li><h3>Describe</h3><p>Write a few sentences about the system. The AI drafts about 20, 40 or 65 requirements, as you choose, in a layout based on IEEE 830.</p></li>
     <li><h3>Review</h3><p>The team comments, edits, and accepts or rejects. Fixed rules point out weak wording.</p></li>
     <li><h3>Design</h3><p>Turn the requirements into an analysis, four diagrams, and database tables that the team can edit.</p></li>
     <li><h3>Keep</h3><p>Save a version at each milestone, see what changed since, and export a PDF or CSV file.</p></li>
@@ -228,6 +229,21 @@ CREATE INDEX ON loans (member_id);</pre></div>
   <p class="after">If either list of requirements is missing, the user gets an error and nothing is saved. The API key stays on the server and is never sent to the browser.</p>
 </section>
 
+<section class="band navy" id="ai">
+  <h2>Use your own AI key for real results</h2>
+  <p class="lead">Demo mode only shows sample content. To get requirements and designs for your own idea, connect the app to one of these services. A stronger model, such as the newest ones from Claude or OpenAI, can write more specific requirements and better designs than a small one.</p>
+  <div class="keys">
+    <div><h3>Claude</h3><p>Create a key at <a href="https://platform.claude.com">platform.claude.com</a> and save it as <code>ANTHROPIC_API_KEY</code>.</p></div>
+    <div><h3>OpenAI, the company behind ChatGPT</h3><p>Create a key at <a href="https://platform.openai.com">platform.openai.com</a> and save it as <code>OPENAI_API_KEY</code>.</p></div>
+    <div><h3>Together AI</h3><p>Create a key at <a href="https://api.together.ai">api.together.ai</a> and save it as <code>TOGETHER_API_KEY</code>.</p></div>
+  </div>
+  <div class="cap">Example for Claude, in backend/.env<button type="button" data-copy="env">Copy</button></div>
+  <pre id="env">AI_DEMO_MODE=false
+AI_PROVIDER=anthropic
+ANTHROPIC_API_KEY=your-key</pre>
+  <p class="lead">Restart the backend after the change. Each request is paid from your API account, which is separate from a ChatGPT or Claude chat subscription. Never share your key or put it on GitHub. The <a href="https://github.com/zahidullah200/ai-requirements-manager#use-the-real-ai">README</a> explains how to choose another model.</p>
+</section>
+
 <section class="band" id="access">
   <h2>Every request passes the same checks</h2>
   <p class="lead">The browser only shows buttons. The backend decides what each person may do. Choose a person and an action to see how the API answers.</p>
@@ -273,14 +289,14 @@ CREATE INDEX ON loans (member_id);</pre></div>
 <section class="band navy">
   <h2>Tested on two databases</h2>
   <div class="nums">
-    <div><strong>82</strong><span>backend tests for roles, parsing, system design, quality rules, versions and migrations</span></div>
+    <div><strong>92</strong><span>backend tests for roles, AI requests, parsing, system design, quality rules, versions and migrations</span></div>
     <div><strong>19</strong><span>frontend tests, including filters, diagrams and the PDF export</span></div>
     <div><strong>2</strong><span>databases in the automated checks, SQLite and PostgreSQL</span></div>
   </div>
   <dl>
     <dt>Backend</dt><dd>Python, Django 5.2, Django REST Framework, token authentication, django-filter</dd>
     <dt>Frontend</dt><dd>React 19, Vite, Material UI, React Router, Formik and Yup, Axios, Mermaid, jsPDF</dd>
-    <dt>AI</dt><dd>Together AI chat completions, with a configurable model</dd>
+    <dt>AI</dt><dd>Anthropic, OpenAI or Together AI, with a configurable model</dd>
     <dt>Quality</dt><dd>Ruff, ESLint, Vitest, GitHub Actions, OpenAPI documentation</dd>
   </dl>
 </section>
@@ -313,12 +329,12 @@ npm run dev</pre>
       <h3>Sign in</h3>
       <p>Open <code>http://localhost:5173</code> and create an account. <code>seed_demo</code> also adds two demo users who share a project, and prints how to sign in as them.</p>
       <h3>Use the real AI</h3>
-      <p>Create a key at Together AI. In <code>backend/.env</code>, add it as <code>TOGETHER_API_KEY</code>, set <code>AI_DEMO_MODE=false</code>, and restart the backend.</p>
+      <p>Add <a href="#ai">your own key</a> from Claude, OpenAI or Together AI.</p>
       <h3>Learn from the code</h3>
       <p>The <a href="https://github.com/zahidullah200/ai-requirements-manager/blob/HEAD/docs/GUIDE.md">guide</a> follows one request from the button to the database and explains the main decisions.</p>
       <h3>Known limits</h3>
       <ul class="plain">
-        <li>Requirements and designs have been tested with simulated AI answers, not yet with the live AI service.</li>
+        <li>Requirements and designs have been tested with simulated AI answers, not yet with the live services of Claude, OpenAI or Together AI.</li>
         <li>In demo mode, the design is a prepared sample chosen by the project name, not an analysis of your requirements.</li>
         <li>It runs inside the web request. A busy site should move it to a background worker.</li>
         <li>There is no password reset by email yet.</li>
@@ -412,7 +428,8 @@ function parse(text){
     const pri=PRI[c[2].toLowerCase()],code=c[0].toUpperCase();
     if(!c[1]||!pri){skip('No text or no valid priority');continue}
     if(seen.has(code)){skip('This code was already used');continue}
-    seen.add(code);
+    if(seen.has(c[1].toLowerCase())){skip('This sentence was already used');continue}
+    seen.add(code);seen.add(c[1].toLowerCase());
     rows.push({code,title:c[1],pri,dep:sec==='fr'?[...new Set((c[3].match(/\b(?:FR|NFR)-\d+\b/gi)||[]).map(s=>s.toUpperCase()))].sort():[]});
   }
   return rows;
