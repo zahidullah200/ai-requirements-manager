@@ -32,8 +32,10 @@ from api.services import history
 from api.services.documents import add_requirements
 from api.services.exports import requirements_csv
 from api.services.quality import check_project
-from api.services.srs_generator import GenerationError, GeneratorNotConfigured, generate_document
+from api.services.srs_generator import generate_document
 from api.services.versions import compare, save_version, take_snapshot
+
+from .ai import ask_ai
 
 DOCUMENT_FIELDS = ["name", "brief", "introduction", "overview"]
 
@@ -111,12 +113,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         name, brief = serializer.validated_data["name"], serializer.validated_data["brief"]
 
-        try:
-            document, is_sample = generate_document(name, brief)
-        except GeneratorNotConfigured as error:
-            return Response({"detail": str(error)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
-        except GenerationError as error:
-            return Response({"detail": str(error)}, status=status.HTTP_502_BAD_GATEWAY)
+        document, is_sample = ask_ai(generate_document, name, brief)
 
         # All or nothing: a failure never leaves a half-saved project behind.
         with transaction.atomic():

@@ -114,6 +114,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "ProjectRoleEnum": "api.models.Role",
         "MemberRoleEnum": [("editor", "Editor"), ("viewer", "Viewer")],
+        "RequirementKindEnum": "api.models.Requirement.Kind",
+        "ComponentKindEnum": "api.services.design.COMPONENT_KINDS",
         "RequirementStatusEnum": "api.models.Requirement.Status",
     },
     "VERSION": "1.1.0",

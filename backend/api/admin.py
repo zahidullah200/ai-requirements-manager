@@ -1,6 +1,14 @@
 from django.contrib import admin
 
-from .models import Activity, Comment, Project, ProjectMember, ProjectVersion, Requirement
+from .models import (
+    Activity,
+    Comment,
+    Project,
+    ProjectMember,
+    ProjectVersion,
+    Requirement,
+    SystemDesign,
+)
 
 admin.site.site_header = "AI Requirements Generator"
 admin.site.site_title = "AI Requirements Generator"
@@ -35,6 +43,12 @@ class RequirementAdmin(admin.ModelAdmin):
 class CommentAdmin(admin.ModelAdmin):
     list_display = ["requirement", "author", "text", "created_at"]
     list_select_related = ["requirement", "author"]
+
+
+@admin.register(SystemDesign)
+class SystemDesignAdmin(admin.ModelAdmin):
+    list_display = ["project", "is_sample", "created_at", "updated_at"]
+    list_select_related = ["project"]
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):

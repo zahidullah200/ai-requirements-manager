@@ -1,5 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { describeColumn } from "./tables";
+import { architectureDiagram, databaseDiagram, flowDiagram, actorDiagram } from "./diagrams";
 import { fileName, formatDate, plainText } from "./format";
 
 const MARGIN = 18;
@@ -8,7 +10,10 @@ const BODY = [45, 47, 70];
 const MUTED = [110, 113, 135];
 
 /** Build an A4 document with selectable text and tables that continue across pages. */
-export function buildProjectPdf(project, { acceptedOnly = false, version, date = new Date() } = {}) {
+export function buildProjectPdf(
+  project,
+  { acceptedOnly = false, version, date = new Date(), pictures = [] } = {},
+) {
   const pdf = new jsPDF();
   const width = pdf.internal.pageSize.getWidth();
   const height = pdf.internal.pageSize.getHeight();
@@ -38,6 +43,21 @@ export function buildProjectPdf(project, { acceptedOnly = false, version, date =
     write(text, { size: 14, color: INK, bold: true, gap: 1.5 });
   };
 
+  const drawTable = (head, body, columnStyles) => {
+    autoTable(pdf, {
+      startY: y,
+      margin: { left: MARGIN, right: MARGIN, top: MARGIN, bottom: MARGIN + 2 },
+      head: [head],
+      body,
+      theme: "striped",
+      rowPageBreak: "avoid",
+      styles: { fontSize: 9, cellPadding: 2.4, textColor: BODY },
+      headStyles: { fillColor: INK, textColor: 255 },
+      columnStyles,
+    });
+    y = pdf.lastAutoTable.finalY + 12;
+  };
+
   const table = (title, requirements, withDependency) => {
     const rows = requirements.filter((item) => !acceptedOnly || item.status === "accepted");
     heading(title);
@@ -52,18 +72,11 @@ export function buildProjectPdf(project, { acceptedOnly = false, version, date =
       ...(withDependency ? [["Depends on", (item) => item.depends_on.join(", ") || "-"]] : []),
       ...(acceptedOnly ? [] : [["Status", (item) => item.status]]),
     ];
-    autoTable(pdf, {
-      startY: y,
-      margin: { left: MARGIN, right: MARGIN, top: MARGIN, bottom: MARGIN + 2 },
-      head: [columns.map(([label]) => label)],
-      body: rows.map((item) => columns.map(([, read]) => read(item))),
-      theme: "striped",
-      rowPageBreak: "avoid",
-      styles: { fontSize: 9, cellPadding: 2.4, textColor: BODY },
-      headStyles: { fillColor: INK, textColor: 255 },
-      columnStyles: { 0: { cellWidth: 20 }, 1: { cellWidth: "auto" }, 2: { cellWidth: 20 } },
-    });
-    y = pdf.lastAutoTable.finalY + 12;
+    drawTable(
+      columns.map(([label]) => label),
+      rows.map((item) => columns.map(([, read]) => read(item))),
+      { 0: { cellWidth: 20 }, 1: { cellWidth: "auto" }, 2: { cellWidth: 20 } },
+    );
   };
 
   const scope = acceptedOnly ? "Accepted requirements" : "All requirements";
@@ -82,6 +95,43 @@ export function buildProjectPdf(project, { acceptedOnly = false, version, date =
   table("3. Functional Requirements", ofKind("functional"), true);
   table("4. Non-Functional Requirements", ofKind("non_functional"), false);
 
+  if (project.design) {
+    const { summary, tables } = project.design;
+    pdf.addPage();
+    y = MARGIN + 6;
+    heading("5. System Design");
+    if (project.design.is_sample) write("Sample content from demo mode", { color: MUTED });
+    write(summary, { gap: 7 });
+    for (const [title, picture] of pictures) {
+      const maxWidth = width - MARGIN * 2;
+      const maxHeight = height - MARGIN * 2 - 20;
+      // 0.2 mm for each pixel keeps small diagrams from filling the page.
+      const scale = Math.min(0.2, maxWidth / picture.width, maxHeight / picture.height);
+      if (y + picture.height * scale + 12 > height - MARGIN) {
+        pdf.addPage();
+        y = MARGIN + 6;
+      }
+      write(title, { size: 11.5, color: INK, bold: true, gap: 1 });
+      const size = [picture.width * scale, picture.height * scale];
+      pdf.addImage(picture.png, "PNG", MARGIN, y, ...size, undefined, "FAST");
+      y += size[1] + 10;
+    }
+    heading("6. Database Tables");
+    for (const { name, description, columns } of tables) {
+      if (y > height - 50) {
+        pdf.addPage();
+        y = MARGIN + 6;
+      }
+      write(name, { size: 11.5, color: INK, bold: true });
+      write(description, { color: MUTED, gap: 1 });
+      drawTable(
+        ["Column", "Type", "Rules"],
+        columns.map((column) => [column.name, column.type, describeColumn(column)]),
+        { 0: { cellWidth: 55 }, 1: { cellWidth: 30 } },
+      );
+    }
+  }
+
   const pages = pdf.getNumberOfPages();
   for (let page = 1; page <= pages; page += 1) {
     pdf.setPage(page).setFont("helvetica", "normal").setFontSize(8).setTextColor(...MUTED);
@@ -90,8 +140,25 @@ export function buildProjectPdf(project, { acceptedOnly = false, version, date =
   return pdf;
 }
 
-export function downloadProjectPdf(project, options) {
-  buildProjectPdf(project, options).save(
+/** Draw the diagrams of the design, then save the PDF. */
+export async function downloadProjectPdf(project, options) {
+  const pictures = project.design ? await drawPictures(project) : [];
+  buildProjectPdf(project, { ...options, pictures }).save(
     fileName(options?.version ? `${project.name} version ${options.version}` : project.name, "pdf"),
   );
+}
+
+async function drawPictures({ design, name }) {
+  const { drawDiagram, toPng } = await import("./mermaid");
+  const pictures = [];
+  for (const [title, text] of [
+    ["Use cases", actorDiagram(design, name)],
+    ["Architecture", architectureDiagram(design)],
+    ["Main flow", flowDiagram(design)],
+    ["Database", databaseDiagram(design)],
+  ]) {
+    const drawing = await drawDiagram(text);
+    pictures.push([title, { ...drawing, png: await toPng(drawing) }]);
+  }
+  return pictures;
 }

@@ -35,6 +35,7 @@ User ---< Project ---< Requirement ---< Comment
   |          |              |
   |          |              +--< depends_on >-- Requirement
   |          +---< ProjectMember >--- User
+  |          +---- SystemDesign
   |          +---< ProjectVersion
   |          +---< Activity
 ```
@@ -46,6 +47,7 @@ User ---< Project ---< Requirement ---< Comment
 | `Requirement` | One requirement | `kind` is functional or non-functional. Codes are unique in a project. |
 | `depends_on` | One link between two requirements | A many-to-many relationship from the table to itself. |
 | `Comment` | One comment | Deleted together with its requirement. |
+| `SystemDesign` | The design of one project | One to one with the project. The content is JSON because it is always read and replaced as a whole. |
 | `ProjectVersion` | The document at one moment | The content is JSON, so later edits cannot change it. |
 | `Activity` | One line of history | Stores the old and new values. The API has no way to edit it. |
 
@@ -57,6 +59,8 @@ The views stay short because the work is in `api/services/`:
 | --- | --- |
 | `srs_generator.py` | Build the prompt, call the AI, and turn its answer into Python objects |
 | `documents.py` | Save those objects and link the ones that depend on each other |
+| `design.py` | Ask for a system design, read the answer, and remove names that do not exist |
+| `design_code.py` | Write the designed tables as PostgreSQL and as Django models |
 | `quality.py` | Check wording and dependencies with fixed rules |
 | `versions.py` | Save a version and compare it with the document as it is now |
 | `history.py` | Record who changed what |
@@ -98,12 +102,31 @@ is saved. Links to codes the AI never wrote are left out.
 `save_version` locks the project row with `select_for_update`, so they get different numbers on
 PostgreSQL. SQLite has no row locks, but the unique constraint still prevents a repeated number.
 
+**How are the diagrams drawn?**
+The AI never draws. It lists actors, components, steps and tables, and the server saves them as data.
+`utils/diagrams.js` turns that data into Mermaid text, and Mermaid draws it in the browser. The diagram,
+the table list, the SQL and the Django models all come from the same data, so they cannot disagree.
+
+**How do you know that the generated code works?**
+`test_design.py` runs the generated models and calls Django's `check()` on each one. On PostgreSQL it
+also creates the generated tables. One test design is difficult on purpose: it has names such as
+`class` and `order`, two links to the same table, and two tables that refer to each other.
+
+**How does the app know that a design is out of date?**
+It saves a hash of the codes and texts that the design was made from. If the hash of the current
+requirements is different, the page shows a warning.
+
+**Is it safe to draw text that people and the AI wrote?**
+Names are escaped before they go into the Mermaid text, and Mermaid runs in strict mode, which removes
+scripts. In the generated Python, quotes in a description are replaced so that they cannot end the
+string.
+
 **Where is the API key?**
 In `backend/.env`, which Git ignores. The server reads it and calls the AI, so it is never sent to the
 browser.
 
 **What comes next?**
-Run generation in a background worker such as Celery, because it can take minutes and holds a web
+Run both kinds of generation in a background worker such as Celery, because it can take minutes and holds a web
 request open. Then add password reset by email.
 
 ## Explore the code

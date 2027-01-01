@@ -2,10 +2,13 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
-from api.models import Activity, Comment, Project, ProjectMember, Requirement, Role
+from api.models import Activity, Comment, Project, ProjectMember, Requirement, Role, SystemDesign
 from api.services import history
+from api.services.design import active_requirements, clean_design, fingerprint, parse_design
 from api.services.documents import add_requirements
+from api.services.sample_designs import sample_design
 from api.services.sample_document import SAMPLE_DOCUMENT
 from api.services.srs_generator import parse_document
 from api.services.versions import save_version
@@ -97,3 +100,14 @@ class Command(BaseCommand):
             requirement = project.requirements.get(code="FR-13")
             Comment.objects.create(requirement=requirement, author=author, text=text)
             history.record(project, author, Activity.Action.COMMENTED, target="FR-13")
+
+        requirements = active_requirements(project)
+        content = parse_design(sample_design(project.name))
+        SystemDesign.objects.create(
+            project=project,
+            content=clean_design(content, {item.code for item in requirements}),
+            is_sample=True,
+            source=fingerprint(requirements),
+            created_at=timezone.now(),
+        )
+        history.record(project, owner, Activity.Action.DESIGN_CREATED)

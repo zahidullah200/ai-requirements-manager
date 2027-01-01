@@ -17,7 +17,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink, useParams } from "react-router";
 import { errorMessage } from "../api/client";
-import { exportCsv, getProject, getQuality, updateProject } from "../api/projects";
+import { exportCsv, getDesign, getProject, getQuality, updateProject } from "../api/projects";
+import DesignPanel from "../components/DesignPanel";
 import HistoryPanel from "../components/HistoryPanel";
 import Loading from "../components/Loading";
 import ProjectDialog from "../components/ProjectDialog";
@@ -27,6 +28,7 @@ import ReviewProgress from "../components/ReviewProgress";
 import TeamPanel from "../components/TeamPanel";
 import VersionsPanel from "../components/VersionsPanel";
 import { useNotify } from "../components/notification";
+import { downloadFile } from "../utils/download";
 import { fileName, formatDate, plainText } from "../utils/format";
 import { groupIssues } from "../utils/requirements";
 import NotFoundPage from "./NotFoundPage";
@@ -106,18 +108,17 @@ export default function ProjectPage() {
   const downloadPdf = (acceptedOnly) =>
     download(async () => {
       // Loaded on demand because the PDF library is large.
-      const { downloadProjectPdf } = await import("../utils/pdf");
-      downloadProjectPdf(project, { acceptedOnly });
+      const [{ downloadProjectPdf }, design] = await Promise.all([
+        import("../utils/pdf"),
+        getDesign(project.id),
+      ]);
+      const content = design.content && { ...design.content, is_sample: design.is_sample };
+      await downloadProjectPdf({ ...project, design: content }, { acceptedOnly });
     });
 
   const downloadCsv = () =>
     download(async () => {
-      const url = URL.createObjectURL(await exportCsv(project.id));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = fileName(project.name, "csv");
-      link.click();
-      URL.revokeObjectURL(url);
+      downloadFile(await exportCsv(project.id), fileName(project.name, "csv"));
     });
 
   return (
@@ -209,6 +210,7 @@ export default function ProjectPage() {
             value="quality"
             label={report.score === null ? "Quality" : `Quality (${report.score}%)`}
           />
+          <Tab value="design" label="Design" />
           <Tab value="versions" label="Versions" />
           <Tab value="history" label="History" />
           <Tab value="team" label="Team" />
@@ -223,6 +225,7 @@ export default function ProjectPage() {
           />
         )}
         {tab === "quality" && <QualityPanel report={report} />}
+        {tab === "design" && <DesignPanel project={project} canEdit={canEdit} />}
         {tab === "versions" && <VersionsPanel project={project} canEdit={canEdit} />}
         {tab === "history" && <HistoryPanel projectId={project.id} />}
         {tab === "team" && <TeamPanel project={project} />}

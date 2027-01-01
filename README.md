@@ -1,8 +1,8 @@
 # AI Requirements Generator
 
 A web application that turns a short description of a software system into a first draft of its
-requirements. A team then reviews, discusses and improves the draft, saves versions of it, and
-exports it as a PDF or CSV file.
+requirements. A team reviews and improves the draft, and the application turns it into a system design
+with diagrams and database tables. Everything can be exported as a PDF.
 
 Built with **Django REST Framework** and **React**.
 
@@ -17,6 +17,10 @@ the app works.
   overview, and functional and non-functional requirements. The layout is based on IEEE 830.
 - **Review together.** Invite people as viewers or editors, comment on a requirement, and accept or
   reject one or many at a time.
+- **System design.** Turn the requirements into use case, architecture, main flow and database diagrams,
+  and see which functional requirements no use case covers.
+- **Database tables.** Edit the proposed tables, columns, keys and relationships. The diagram, the
+  PostgreSQL code and the Django models follow every change.
 - **Quality check.** Fixed rules point out vague words, missing numbers, combined sentences, and
   dependencies that were rejected or go in a circle.
 - **Linked requirements.** A requirement links to the ones it depends on. Links follow a renamed code,
@@ -25,6 +29,8 @@ the app works.
   version as a PDF.
 - **History.** Every change is recorded with who made it, when, and the old and new values.
 - **Demo mode.** Try everything without an API key, using clearly labelled sample content.
+
+![The database diagram of a system design](docs/design.png)
 
 | Comments | Versions |
 | --- | --- |
@@ -39,7 +45,7 @@ For a tour of the code and the reasons behind it, read the [guide](docs/GUIDE.md
 | Backend | Python, Django 5.2, Django REST Framework, token authentication, django-filter |
 | Database | SQLite for local use, PostgreSQL through `DATABASE_URL` |
 | AI | Together AI chat completions API, with a configurable model |
-| Frontend | React 19, Vite, Material UI, React Router, Formik and Yup, Axios, jsPDF |
+| Frontend | React 19, Vite, Material UI, React Router, Formik and Yup, Axios, Mermaid, jsPDF |
 | Quality | Django test suite, Vitest, Ruff, ESLint, GitHub Actions, OpenAPI documentation |
 
 ## Run it locally
@@ -107,6 +113,18 @@ The key stays on the server. The browser never receives it, and Git ignores `.en
 This lives in [`srs_generator.py`](backend/api/services/srs_generator.py), separate from the views
 and the database, so it can be tested without calling the AI.
 
+## How the system design works
+
+1. The requirements that were not rejected go into a prompt that asks for actors, use cases,
+   components, one main flow and tables, again with one item per line.
+2. [`design.py`](backend/api/services/design.py) reads the answer and keeps only names that exist, so
+   every line in a diagram has two ends and every foreign key has a table.
+3. The result is saved as data. The browser draws the diagrams from it, and
+   [`design_code.py`](backend/api/services/design_code.py) writes the PostgreSQL and Django code.
+
+The tests run the generated models through Django's own checks, and create the generated tables in
+PostgreSQL.
+
 ## API
 
 Interactive documentation is at <http://127.0.0.1:8000/api/docs/> while the backend runs.
@@ -119,6 +137,7 @@ Interactive documentation is at <http://127.0.0.1:8000/api/docs/> while the back
 | POST | `/api/projects/generate/` | Create a project with AI |
 | GET, PUT, PATCH, DELETE | `/api/projects/{id}/` | One project with its requirements |
 | POST | `/api/projects/{id}/bulk-status/` | Accept or reject several requirements |
+| GET, POST, PATCH | `/api/projects/{id}/design/` | Read or create the design, or change its tables |
 | GET | `/api/projects/{id}/quality/` | Quality score and findings |
 | GET | `/api/projects/{id}/activity/` | History, 20 entries per page |
 | GET | `/api/projects/{id}/export/` | CSV file |
@@ -143,7 +162,7 @@ npm run build
 ```
 
 The backend tests cover access for every role, generation failures, parsing of AI answers, the quality
-rules, dependency loops, versions, and the migrations that move existing data.
+rules, dependency loops, system designs and the code made from them, versions, and the migrations that move existing data.
 
 ## Project structure
 
@@ -152,21 +171,22 @@ backend/
   ai_rec/            Settings and root URLs
   api/               Models, serializers, permissions and migrations
     views/           One module for each group of endpoints
-    services/        AI request and parser, quality rules, versions, history, CSV
+    services/        AI request and parser, quality rules, system design, versions, history, CSV
     tests/           API, service and migration tests
 frontend/src/
   api/               Requests to the backend
   auth/              Session state
   components/        Shared interface parts
   pages/             One file per screen
-  utils/             PDF export and formatting
+  utils/             Diagrams, PDF export and formatting
 ```
 
 ## Known limits
 
 - Generation runs inside the web request. A busy deployment should move it to a background worker.
+- In demo mode the design is a prepared sample chosen by the project name, not an analysis.
 - There is no password reset by email yet.
-- The AI writes a draft. A person still has to check that the requirements are right.
+- The AI writes a draft. A person still has to check that the requirements and the design are right.
 
 ## License
 

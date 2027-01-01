@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .models import Activity, Comment, Project, ProjectMember, ProjectVersion, Requirement, Role
+from .services.design import COLUMN_TYPES, COMPONENT_KINDS, identifier
 from .services.quality import reaches
 
 User = get_user_model()
@@ -172,6 +173,112 @@ class MemberSerializer(serializers.ModelSerializer):
         return ProjectMember.objects.create(user=user, **validated_data)
 
 
+class ActorSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    description = serializers.CharField()
+
+
+class UseCaseSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    actors = serializers.ListField(child=serializers.CharField())
+    requirements = serializers.ListField(child=serializers.CharField())
+
+
+class ComponentSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    kind = serializers.ChoiceField(choices=COMPONENT_KINDS)
+    description = serializers.CharField()
+    uses = serializers.ListField(child=serializers.CharField())
+
+
+class FlowStepSerializer(serializers.Serializer):
+    source = serializers.CharField()
+    target = serializers.CharField()
+    message = serializers.CharField()
+
+
+class NameField(serializers.CharField):
+    """A table or column name in snake_case. "Due date" becomes due_date."""
+
+    def to_internal_value(self, data):
+        name = identifier(super().to_internal_value(data))
+        if not name and not self.allow_blank:
+            raise serializers.ValidationError("Use letters, numbers and underscores for names.")
+        return name
+
+
+class ColumnSerializer(serializers.Serializer):
+    name = NameField(max_length=100)
+    type = serializers.ChoiceField(choices=COLUMN_TYPES)
+    primary_key = serializers.BooleanField(default=False)
+    unique = serializers.BooleanField(default=False)
+    nullable = serializers.BooleanField(default=False)
+    references = NameField(max_length=100, allow_blank=True, default="")
+
+
+class TableSerializer(serializers.Serializer):
+    name = NameField(max_length=100)
+    description = serializers.CharField(max_length=255, allow_blank=True, default="")
+    columns = ColumnSerializer(many=True, allow_empty=False, max_length=40)
+
+    def validate(self, table):
+        names = [column["name"] for column in table["columns"]]
+        for name in names:
+            if names.count(name) > 1:
+                raise serializers.ValidationError(
+                    f"The table {table['name']} has two columns named {name}."
+                )
+        return table
+
+
+class TablesSerializer(serializers.Serializer):
+    tables = TableSerializer(many=True, max_length=40)
+
+    def validate_tables(self, tables):
+        names = [table["name"] for table in tables]
+        for table in tables:
+            if names.count(table["name"]) > 1:
+                raise serializers.ValidationError(f"There are two tables named {table['name']}.")
+            for column in table["columns"]:
+                if column["references"] and column["references"] not in names:
+                    raise serializers.ValidationError(
+                        f"{table['name']}.{column['name']} refers to {column['references']}, "
+                        "which does not exist."
+                    )
+        return tables
+
+
+class DesignContentSerializer(serializers.Serializer):
+    summary = serializers.CharField()
+    actors = ActorSerializer(many=True)
+    use_cases = UseCaseSerializer(many=True)
+    components = ComponentSerializer(many=True)
+    flow = FlowStepSerializer(many=True)
+    tables = TableSerializer(many=True)
+
+
+class SavedDesignSerializer(DesignContentSerializer):
+    is_sample = serializers.BooleanField()
+
+
+class DesignSerializer(serializers.Serializer):
+    """Every field is null while the project has no design."""
+
+    content = DesignContentSerializer(allow_null=True)
+    is_sample = serializers.BooleanField(allow_null=True)
+    is_outdated = serializers.BooleanField(
+        allow_null=True, help_text="The requirements changed after the design was made."
+    )
+    uncovered = serializers.ListField(
+        child=serializers.CharField(),
+        allow_null=True,
+        help_text="Functional requirements that no use case covers.",
+    )
+    sql = serializers.CharField(allow_null=True)
+    django_models = serializers.CharField(allow_null=True)
+    created_at = serializers.DateTimeField(allow_null=True)
+
+
 class SnapshotRequirementSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     kind = serializers.ChoiceField(choices=Requirement.Kind.choices)
@@ -188,6 +295,8 @@ class SnapshotSerializer(serializers.Serializer):
     overview = serializers.CharField()
     is_sample = serializers.BooleanField()
     requirements = SnapshotRequirementSerializer(many=True)
+    # Versions saved before the design feature existed have no design.
+    design = SavedDesignSerializer(allow_null=True, default=None)
 
 
 class VersionSerializer(serializers.ModelSerializer):

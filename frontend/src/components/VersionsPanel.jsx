@@ -54,7 +54,7 @@ export default function VersionsPanel({ project, canEdit }) {
         getVersion(project.id, id),
         import("../utils/pdf"),
       ]);
-      downloadProjectPdf(snapshot, { version: number, date });
+      await downloadProjectPdf(snapshot, { version: number, date });
     });
 
   if (!versions && !error) return <Loading />;

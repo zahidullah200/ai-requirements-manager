@@ -179,6 +179,22 @@ class ProjectVersion(models.Model):
         return f"{self.project} version {self.number}"
 
 
+class SystemDesign(models.Model):
+    """The proposed system for a project: its actors, parts, main flow and tables."""
+
+    project = models.OneToOneField(Project, related_name="design", on_delete=models.CASCADE)
+    content = models.JSONField(help_text="Built by services.design.clean_design.")
+    is_sample = models.BooleanField(default=False)
+    source = models.CharField(
+        max_length=64, help_text="Fingerprint of the requirements it was made from."
+    )
+    created_at = models.DateTimeField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Design of {self.project}"
+
+
 class Activity(models.Model):
     """One line of a project's history. Rows are only ever added."""
 
@@ -191,6 +207,8 @@ class Activity(models.Model):
         REQUIREMENTS_REVIEWED = "requirements_reviewed", "reviewed"
         COMMENTED = "commented", "commented on"
         VERSION_SAVED = "version_saved", "saved"
+        DESIGN_CREATED = "design_created", "created the design"
+        DESIGN_UPDATED = "design_updated", "changed the tables"
         MEMBER_ADDED = "member_added", "added to the team"
         MEMBER_UPDATED = "member_updated", "changed the role of"
         MEMBER_REMOVED = "member_removed", "removed from the team"

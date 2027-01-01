@@ -18,10 +18,11 @@ export const plainText = (text) =>
     .replace(/\n{2,}/g, "\n")
     .trim();
 
-export const fileName = (name, extension) => {
-  const slug = name
+/** A name that is safe in every file system. */
+export const slug = (name) =>
+  name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  return `${slug || "project"}-requirements.${extension}`;
-};
+    .replace(/^-|-$/g, "") || "project";
+
+export const fileName = (name, extension) => `${slug(name)}-requirements.${extension}`;

@@ -43,6 +43,12 @@ export const getVersion = (id, versionId) =>
 export const compareVersion = (id, versionId) =>
   data(client.get(`projects/${id}/versions/${versionId}/compare/`));
 
+export const getDesign = (id) => data(client.get(`projects/${id}/design/`));
+export const createDesign = (id) =>
+  data(client.post(`projects/${id}/design/`, null, { timeout: 200_000 }));
+export const updateTables = (id, tables) =>
+  data(client.patch(`projects/${id}/design/`, { tables }));
+
 export const listMembers = (id) => data(client.get(`projects/${id}/members/`));
 export const addMember = (id, values) => data(client.post(`projects/${id}/members/`, values));
 export const updateMember = (id, memberId, role) =>

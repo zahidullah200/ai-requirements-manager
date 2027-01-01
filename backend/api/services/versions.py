@@ -3,7 +3,7 @@
 from django.db import transaction
 from django.db.models import Max
 
-from api.models import Activity, Project, ProjectVersion
+from api.models import Activity, Project, ProjectVersion, SystemDesign
 
 from . import history
 
@@ -13,6 +13,7 @@ REQUIREMENT_FIELDS = ["code", "title", "priority", "depends_on", "status"]
 
 def take_snapshot(project):
     """Copy the document into plain data that no later edit can change."""
+    design = SystemDesign.objects.filter(project=project).first()
     return {
         **{name: getattr(project, name) for name in [*DOCUMENT_FIELDS, "is_sample"]},
         "requirements": [
@@ -27,6 +28,7 @@ def take_snapshot(project):
             }
             for item in project.requirements.prefetch_related("depends_on")
         ],
+        "design": {**design.content, "is_sample": design.is_sample} if design else None,
     }
 
 
@@ -55,8 +57,11 @@ def compare(old, new):
         changes = differences(before[key], after[key], REQUIREMENT_FIELDS)
         if changes:
             changed.append({"code": after[key]["code"], "changes": changes})
+    document = list(differences(old, new, DOCUMENT_FIELDS))
+    if old.get("design") != new.get("design"):
+        document.append("design")
     return {
-        "document": list(differences(old, new, DOCUMENT_FIELDS)),
+        "document": document,
         "added": [brief(item) for key, item in after.items() if key not in before],
         "removed": [brief(item) for key, item in before.items() if key not in after],
         "changed": sorted(changed, key=lambda item: item["code"]),
